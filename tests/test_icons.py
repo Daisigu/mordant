@@ -101,6 +101,8 @@ class Generate(Fixture, unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.old = {k: os.environ.get(k) for k in ("HOME", "XDG_DATA_HOME", "XDG_DATA_DIRS")}
         os.environ["HOME"] = self.tmp.name
+        os.environ["MORDANT_TEST"] = "1"
+        os.environ["TMPDIR"] = self.tmp.name
         share = Path(self.tmp.name) / ".local/share"
         os.environ["XDG_DATA_HOME"] = str(share)
         os.environ["XDG_DATA_DIRS"] = str(Path(self.tmp.name) / "usr/share")

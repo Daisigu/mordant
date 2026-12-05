@@ -63,12 +63,20 @@ done
 
 say "installing CLI to $BIN/$NAME"
 mkdir -p "$APP" "$BIN"
-rm -rf "$APP/templates" "$APP/presets" "$APP/data" "$APP/wada_theme.py"
-cp -r "$SRC/templates" "$SRC/presets" "$SRC/data" "$APP/"
-cp "$SRC/mordant.py" "$SRC/branding.py" "$SRC/detect.py" "$APP/"
-chmod +x "$APP/mordant.py"
-ln -sf "$APP/mordant.py" "$BIN/$NAME"
-ln -sf "$APP/mordant.py" "$BIN/$LEGACY"        # deprecated alias: prints a note, then works
+rm -rf "$APP/mordant" "$APP/templates" "$APP/presets" "$APP/data" "$APP/mordant.py" "$APP/wada_theme.py" "$APP/branding.py" "$APP/detect.py"
+cp -r "$SRC/mordant" "$SRC/templates" "$SRC/presets" "$SRC/data" "$APP/"
+# Thin launcher: package lives next to templates/presets under $APP
+cat > "$APP/run.py" <<'EOF'
+#!/usr/bin/env python3
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mordant.cli import main
+raise SystemExit(main())
+EOF
+chmod +x "$APP/run.py"
+ln -sf "$APP/run.py" "$BIN/$NAME"
+ln -sf "$APP/run.py" "$BIN/$LEGACY"        # deprecated alias: prints a note, then works
 mkdir -p "$DATA/$NAME"
 [ -f "$DATA/$NAME/colors.json" ] || cp "$SRC/data/colors.json" "$DATA/$NAME/colors.json"
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "note: add $BIN to PATH";; esac
@@ -77,7 +85,7 @@ case ":$PATH:" in *":$BIN:"*) ;; *) echo "note: add $BIN to PATH";; esac
 
 USER_THEME="user-theme@gnome-shell-extensions.gcampax.github.com"
 if command -v gnome-extensions >/dev/null && gnome-extensions list 2>/dev/null | grep -qx "$USER_THEME" \
-   && ! gnome-extensions list --enabled 2>/dev/null | grep -qx "$USER_THEME"; then
+    && ! gnome-extensions list --enabled 2>/dev/null | grep -qx "$USER_THEME"; then
   say "enabling the user-theme extension"
   gnome-extensions enable "$USER_THEME" || echo "could not enable it now; log out/in and run: gnome-extensions enable $USER_THEME"
 fi
