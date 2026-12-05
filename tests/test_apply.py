@@ -3,7 +3,7 @@ import contextlib, io, json, os, stat, sys, tempfile, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import wada_theme as w
+import mordant as w
 
 STUBS = {
     "gsettings": '''#!/bin/bash
@@ -32,6 +32,10 @@ class ApplyRevert(unittest.TestCase):
             p.chmod(p.stat().st_mode | stat.S_IEXEC)
         self.env = dict(os.environ)
         os.environ.update(HOME=str(self.home), STUB=str(self.stub), PATH=str(t / "bin") + ":" + self.env["PATH"])
+        for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_DATA_DIRS", "XDG_PICTURES_DIR"):
+            os.environ.pop(k, None)
+        self._extra = w.EXTRA_DATA_DIRS
+        w.EXTRA_DATA_DIRS = ()                    # never read the host's flatpak / snap exports
         h = self.home
         (h / ".config/alacritty").mkdir(parents=True)
         (h / ".config/alacritty/alacritty.toml").write_text('[general]\nimport = ["~/.config/alacritty/themes/old.toml"]\n')
@@ -43,9 +47,11 @@ class ApplyRevert(unittest.TestCase):
         (base / "settings.json").write_text('{\n "workbench.colorTheme": "Old",\n "x": 1\n}')
         (base / "profiles/abc").mkdir(parents=True)
         (base / "profiles/abc/settings.json").write_text('{"workbench.colorTheme": "Old"}')
-        (h / "Pictures/Wallpappers").mkdir(parents=True)
+        (h / "Pictures/Wallpapers").mkdir(parents=True)
+        (h / ".local/share/themes/adw-gtk3-dark").mkdir(parents=True)
 
     def tearDown(self):
+        w.EXTRA_DATA_DIRS = self._extra
         os.environ.clear()
         os.environ.update(self.env)
         self.tmp.cleanup()
@@ -68,13 +74,13 @@ class ApplyRevert(unittest.TestCase):
         h = self.home
         self.assertIn("Deep Slate Green", out)
         self.assertIn("c166-deep-slate-green", (h / ".config/alacritty/alacritty.toml").read_text())
-        self.assertTrue((h / ".config/alacritty/themes/wada-c166-deep-slate-green.toml").exists())
+        self.assertTrue((h / ".config/alacritty/themes/mordant-c166-deep-slate-green.toml").exists())
         self.assertIn("@define-color window_bg_color #112f2c", (h / ".config/gtk-4.0/gtk.css").read_text())
         self.assertTrue((h / ".config/gtk-3.0/gtk.css").exists())
-        self.assertTrue((h / ".themes/Wada-C166-Deep-Slate-Green/gnome-shell/gnome-shell.css").exists())
+        self.assertTrue((h / ".local/share/themes/Mordant-C166-Deep-Slate-Green/gnome-shell/gnome-shell.css").exists())
         self.assertEqual(self.gs("org.gnome.desktop.interface", "gtk-theme"), "'adw-gtk3-dark'")
         self.assertIn("accent-color", " ".join(p.name for p in self.stub.iterdir()))
-        self.assertIn("wada-c166-deep-slate-green-capsules", self.gs("org.gnome.desktop.background", "picture-uri"))
+        self.assertIn("mordant-c166-deep-slate-green-capsules", self.gs("org.gnome.desktop.background", "picture-uri"))
         self.assertEqual(self.gs("org.gnome.desktop.background", "picture-uri"),
                          self.gs("org.gnome.desktop.background", "picture-uri-dark"))
         label = "Wada C166 Deep Slate Green"
@@ -86,7 +92,7 @@ class ApplyRevert(unittest.TestCase):
         self.assertEqual(log.count("--install-extension"), 2)
         self.assertIn("--profile P", log)
         self.assertEqual((self.stub / "dc__org_gnome_shell_extensions_user-theme_name.log").read_text().split("\n")[-2],
-                         "'Wada-C166-Deep-Slate-Green'")
+                         "'Mordant-C166-Deep-Slate-Green'")
         # revert restores everything that was touched
         self.run_cli("--revert")
         self.assertIn("old.toml", (h / ".config/alacritty/alacritty.toml").read_text())
@@ -108,13 +114,13 @@ class ApplyRevert(unittest.TestCase):
         snap = ROOT / "presets/deep-slate"
         self.assertEqual((h / ".config/gtk-4.0/gtk.css").read_bytes(), (snap / "gtk4.css").read_bytes())
         self.assertEqual((h / ".config/gtk-3.0/gtk.css").read_bytes(), (snap / "gtk3.css").read_bytes())
-        self.assertEqual((h / ".themes/Wada-Deep-Slate/gnome-shell/gnome-shell.css").read_bytes(),
+        self.assertEqual((h / ".local/share/themes/Mordant-Deep-Slate/gnome-shell/gnome-shell.css").read_bytes(),
                          (snap / "shell-theme/gnome-shell/gnome-shell.css").read_bytes())
-        self.assertEqual((h / ".config/alacritty/themes/wada-deep-slate.toml").read_bytes(), (snap / "alacritty.toml").read_bytes())
-        self.assertEqual((h / "Pictures/Wallpappers/wada-deep-slate-capsules.png").read_bytes(), (snap / "wallpaper.png").read_bytes())
+        self.assertEqual((h / ".config/alacritty/themes/mordant-deep-slate.toml").read_bytes(), (snap / "alacritty.toml").read_bytes())
+        self.assertEqual((h / "Pictures/Wallpapers/mordant-deep-slate-capsules.png").read_bytes(), (snap / "wallpaper.png").read_bytes())
         self.assertEqual(self.gs("org.gnome.desktop.interface", "accent-color"), "'teal'")
         self.assertEqual(json.loads(w.cursor_settings_files()[1].read_text())["workbench.colorTheme"], "Wada Deep Slate")
-        self.assertIn("wada-deep-slate-1.0.0.vsix", (self.stub / "cursor.log").read_text())
+        self.assertIn("mordant-deep-slate-1.0.0.vsix", (self.stub / "cursor.log").read_text())
 
     def test_all_shipped_presets_are_complete(self):
         for d in sorted((ROOT / "presets").iterdir()):
@@ -127,9 +133,9 @@ class ApplyRevert(unittest.TestCase):
 
     def test_only_and_dry_run(self):
         self.run_cli("--combo", "10", "--only", "alacritty", "--dry-run")
-        self.assertNotIn("themes/wada-", (self.home / ".config/alacritty/alacritty.toml").read_text())
+        self.assertNotIn("themes/mordant-", (self.home / ".config/alacritty/alacritty.toml").read_text())
         self.run_cli("--combo", "10", "--only", "alacritty")
-        self.assertIn("themes/wada-c10", (self.home / ".config/alacritty/alacritty.toml").read_text())
+        self.assertIn("themes/mordant-c10", (self.home / ".config/alacritty/alacritty.toml").read_text())
         self.assertFalse((self.home / ".config/gtk-3.0/gtk.css").exists())
 
 

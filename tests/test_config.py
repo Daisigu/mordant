@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import wada_theme as w
+import mordant as w
 
 
 def _args(**kw):
@@ -43,6 +43,7 @@ class ResolveTargets(unittest.TestCase):
                          ["gtk", "accent"])
 
     def test_config_disabled_and_gtk_shell_toggles(self):
+        self.cfg.enabled = ["alacritty", "cursor", "wallpaper", "gtk", "shell", "accent", "telegram"]
         self.cfg.disabled = ["telegram"]
         self.cfg.gtk = False
         self.cfg.shell = False
@@ -111,8 +112,8 @@ class LoadConfig(unittest.TestCase):
 
     def test_unknown_target_in_file(self):
         self.path.write_text("disabled = [\"nope\"]\n")
-        with self.assertRaises(SystemExit):
-            w.load_config(self.path)
+        cfg = w.load_config(self.path)             # a stale target name is warned about, never fatal
+        self.assertEqual(cfg.disabled, [])
 
     def test_init_config_roundtrip(self):
         self.assertEqual(w.init_config(dest=self.path), 0)
@@ -135,7 +136,7 @@ class LoadConfig(unittest.TestCase):
         body = []
         for line in w.EXAMPLE_CONFIG.splitlines():
             raw = line.strip()
-            if raw.startswith("# ") and not raw.startswith("# #") and not raw.startswith("# wada") \
+            if raw.startswith("# ") and not raw.startswith("# #") and not raw.startswith("# mordant") \
                     and not raw.startswith("# CLI") and not raw.startswith("#   ") \
                     and not raw.startswith("# Targets") and not raw.startswith("# Start") \
                     and not raw.startswith("# Convenience") and not raw.startswith("# If set") \
@@ -189,7 +190,7 @@ class CliHooks(unittest.TestCase):
     def test_init_config_and_list_targets(self):
         rc, out = self._run("--init-config")
         self.assertEqual(rc, 0)
-        cfgp = self.home / ".config/wada-theme/config.toml"
+        cfgp = self.home / ".config/mordant/config.toml"
         self.assertTrue(cfgp.exists())
         rc, out = self._run("--list-targets")
         self.assertEqual(rc, 0)
@@ -208,8 +209,8 @@ class CliHooks(unittest.TestCase):
         self.assertRegex(out, r"alacritty\s+off")
 
     def test_preset_without_name_uses_default(self):
-        (self.home / ".config/wada-theme").mkdir(parents=True)
-        (self.home / ".config/wada-theme/config.toml").write_text("default_preset = \"no-such\"\n")
+        (self.home / ".config/mordant").mkdir(parents=True)
+        (self.home / ".config/mordant/config.toml").write_text("default_preset = \"no-such\"\n")
         # should fail on unknown preset, but only after reading default_preset
         out = io.StringIO()
         with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as ctx:

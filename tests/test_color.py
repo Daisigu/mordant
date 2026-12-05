@@ -5,7 +5,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import wada_theme as w
+import mordant as w
 import test_apply
 
 
@@ -51,7 +51,7 @@ class ColorPalette(unittest.TestCase):
         a, b = w.derive_color_palette("#e85c0c"), w.derive_color_palette("E85C0C")
         self.assertEqual(a, b)
         self.assertEqual(a["slug"], "color-e85c0c")
-        self.assertEqual(a["shell_dir"], "Wada-Color-E85C0C")
+        self.assertEqual(a["shell_dir"], "Mordant-Color-E85C0C")
         self.assertNotEqual(a["hex"], w.derive_color_palette("#2f6fe4")["hex"])
 
     def test_accent_follows_seed_hue(self):
@@ -128,9 +128,9 @@ class ColorCli(unittest.TestCase):
 
     def test_preview_changes_nothing(self):
         out = self.run_cli("--preview", "--color", "#e85c0c")
-        self.assertIn("Wada Color E85C0C", out)
+        self.assertIn("Mordant Color E85C0C", out)
         self.assertIn("secondary", out)
-        self.assertFalse((self.home / ".local/share/wada-theme/palettes").exists())
+        self.assertFalse((self.home / ".local/share/mordant/palettes").exists())
 
     def test_dry_run_changes_nothing(self):
         before = (self.home / ".config/alacritty/alacritty.toml").read_text()
@@ -142,9 +142,9 @@ class ColorCli(unittest.TestCase):
         self.run_cli("--color", "#e85c0c")
         h = self.home
         self.assertIn("color-e85c0c", (h / ".config/alacritty/alacritty.toml").read_text())
-        self.assertTrue((h / ".themes/Wada-Color-E85C0C/gnome-shell/gnome-shell.css").exists())
-        self.assertTrue((h / ".local/share/wada-theme/telegram/wada-color-e85c0c.tdesktop-theme").exists())
-        st = json.loads((h / ".local/share/wada-theme/state.json").read_text())
+        self.assertTrue((h / ".local/share/themes/Mordant-Color-E85C0C/gnome-shell/gnome-shell.css").exists())
+        self.assertTrue((h / ".local/share/mordant/telegram/mordant-color-e85c0c.tdesktop-theme").exists())
+        st = json.loads((h / ".local/share/mordant/state.json").read_text())
         self.assertEqual(st["current"]["slug"], "color-e85c0c")
         self.run_cli("--save", "my-orange")
         self.assertIn("my-orange", self.run_cli("--list"))
@@ -153,7 +153,7 @@ class ColorCli(unittest.TestCase):
 
     def test_random_color_flag(self):
         out = self.run_cli("--random-color", "--seed", "5", "--dry-run")
-        self.assertIn("Wada Color", out)
+        self.assertIn("Mordant Color", out)
 
 
 if __name__ == "__main__":

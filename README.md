@@ -1,10 +1,12 @@
-# wada-theme
+# mordant
 
-One command that re-themes the desktop from a [Sanzo Wada](https://en.wikipedia.org/wiki/Sanz%C5%8D_Wada)
-palette in *[A Dictionary of Color Combinations](https://coloursmayvary.com/products/copy-of-a-dictionary-of-colour-combinations-by-sanzo-wada)*
-(348 combinations, via the [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) dataset):
+**mordant fixes colour on your whole GNOME desktop.** Pick one palette — a
+[Sanzo Wada](https://en.wikipedia.org/wiki/Sanz%C5%8D_Wada) combination or an algorithm run on a single main colour —
+and mordant applies it everywhere: terminals, editors, wallpaper, GTK3 / GTK4 / libadwaita, GNOME Shell, the accent colour,
+icons and Telegram Desktop. One command, everything backed up, one command to undo.
 
-Alacritty, Cursor / VS Code, GNOME Shell, GTK3 / GTK4 / libadwaita, the GNOME accent colour, a capsule wallpaper, Telegram Desktop, and (opt-in) the icon theme. Chromium / Chrome pick the GTK colours up when they run in GTK mode (see [Limitations](#limitations)).
+Palettes come from two sources: the 348 combinations in Sanzo Wada's *[A Dictionary of Color Combinations](https://coloursmayvary.com/products/copy-of-a-dictionary-of-colour-combinations-by-sanzo-wada)*
+(via the [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) dataset), or an OKLCH algorithm that grows a whole theme from one colour you choose.
 
 ![Terminal palette preview](docs/preview-deep-slate.png)
 
@@ -12,32 +14,67 @@ Alacritty, Cursor / VS Code, GNOME Shell, GTK3 / GTK4 / libadwaita, the GNOME ac
 | --- | --- | --- |
 | ![Deep Slate wallpaper](docs/wallpaper-deep-slate.png) | ![C309 Violet Blue wallpaper](docs/wallpaper-c309-violet-blue.png) | ![Seed colour e85c0c wallpaper](docs/wallpaper-color-e85c0c.png) |
 
-## Requirements
-
-- Ubuntu 22.04+ / GNOME 46+ (developed on Ubuntu 26.04, GNOME 50). Shell recolouring expects Ubuntu's **Yaru-dark** theme at `/usr/share/gnome-shell/theme/Yaru-dark`.
-- The **user-theme** GNOME Shell extension (`user-theme@gnome-shell-extensions.gcampax.github.com`), enabled. `install.sh` turns it on if the package is already installed.
-- **Python 3.11+** (stdlib only; uses `tomllib`).
-- **Pillow** is optional: with it, wallpapers are PNG; without it they are SVG.
-- `gsettings` / `dconf`. No root required.
-
 ## Install
 
 ```bash
-git clone https://github.com/Daisigu/wada-theme.git
-cd wada-theme
-./install.sh
-# ./install.sh --apply deep-slate   # also apply the built-in Deep Slate preset
+git clone https://github.com/Daisigu/mordant.git
+cd mordant
+./install.sh                 # per user, no sudo, any distro; respects XDG_DATA_HOME / XDG_CONFIG_HOME
+mordant setup                # detect this machine, write ~/.config/mordant/config.toml (add --yes to accept everything)
+mordant doctor               # what was found, what is missing, and the exact fix for your distro
+mordant --preview            # look first, change nothing
+mordant                      # a new random palette, applied
 ```
 
-This copies the app to `~/.local/share/wada-theme/app`, links `~/.local/bin/wada-theme`, installs [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) into `~/.local/share/themes` if it is missing (GitHub release, user-local), and enables the user-theme extension when it is present. Add `~/.local/bin` to `PATH` if needed.
+`install.sh` copies the app to `$XDG_DATA_HOME/mordant/app`, links `~/.local/bin/mordant`, installs
+[adw-gtk3](https://github.com/lassekongo83/adw-gtk3) into your user themes dir when missing (GitHub release), enables the
+user-theme extension if it is already installed, and finishes with `mordant doctor`. `./install.sh --uninstall` restores every
+setting from the first backup and removes the CLI; add `--purge` to delete mordant's config, data and generated themes too.
 
-```bash
-wada-theme --init-config    # optional: write ~/.config/wada-theme/config.toml
+Requires **Python 3.11+** (stdlib only) and `gsettings`. Pillow is optional.
+
+### Supported setups
+
+mordant never assumes one machine. Every target is detected, and everything detected can be overridden in the config.
+A target whose app is not installed is skipped (a warning when you named it, silent for defaults) — it never aborts the run.
+
+| Part | Detected / supported | When it is missing |
+| --- | --- | --- |
+| GNOME | Shell 45–50 (tested 46–50). Accent colour only on 47+. | Terminals, editors and Telegram still work off GNOME. |
+| Terminals | Alacritty (TOML, XDG), kitty, foot, GNOME Terminal (every profile setting through gsettings) | Skipped. |
+| Editors | Cursor / Grok Build, VS Code, VSCodium, Code - OSS, VS Code Insiders, Windsurf; CLI on `PATH` or Flatpak; every profile | Skipped; `doctor` explains where it looked. |
+| Shell theme | Base from a Yaru-dark dir **or** `gnome-shell-theme.gresource` (stock GNOME / Fedora / Arch) via `gresource` | Shell part skipped, presets that ship a shell theme still apply. |
+| GTK3 | `adw-gtk3-dark` from user or system dirs | Current GTK3 theme is kept; `mordant --install-adw-gtk3` installs it user-locally. |
+| User Themes extension | Needed for the shell theme | `doctor` prints the package for your distro (apt / dnf / pacman / zypper) and the enable command. |
+| Wallpaper | `XDG_PICTURES_DIR` (via `user-dirs.dirs`) + subfolder `Wallpapers`, or any folder you set | Created. |
+| Telegram Desktop | `PATH`, `~/Apps/Telegram`, `.desktop` files, snap, Flatpak, or your path | Target skipped. |
+| Icons (opt-in) | Any installed icon theme; snap / Flatpak icon dirs; Pillow for bitmaps | See [Icons](#icons-opt-in). |
+
+Tested in fake-HOME scenarios that mimic an Ubuntu-like box (Yaru, Cursor, Alacritty), a Fedora-like box (no Yaru, VS Code instead of Cursor, kitty, Flatpak Telegram, GNOME 46) and a minimal box with only GTK.
+
+## `setup` and `doctor`
+
+```text
+$ mordant doctor
+mordant 2.0 doctor
+  config  ~/.config/mordant/config.toml
+  data    ~/.local/share/mordant
+  distro  Fedora Linux 41 (fedora)
+
+  ok    GNOME session          GNOME Shell 47
+  WARN  User Themes extension  installed but not enabled
+        -> gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com
+  MISS  adw-gtk3 GTK3 theme    not installed
+        -> mordant --install-adw-gtk3   or: sudo dnf install adw-gtk3-theme
+  ...
+a plain run would apply: kitty, code, wallpaper, gtk, shell, accent, telegram
 ```
+
+`mordant setup` walks the same detections and writes `config.toml` with **explicit paths** (wallpaper folder, terminal configs, editor CLI and settings dirs, Telegram path, shell base) and the list of targets you chose. Interactive by default; `--yes` accepts every detected default. It keeps keys it does not own (`source`, `default_preset`, `[icons]`, …) and saves the previous file as `config.toml.bak`.
 
 ## Usage
 
-A bare `wada-theme` picks a **new random** palette (different from recent ones) and applies every enabled target. The palette comes from a *source*: a random Wada combination (default), or an algorithmic palette built from one main colour. See [Palette sources](#palette-sources).
+A bare `mordant` picks a **new random** palette (different from recent ones) and applies every enabled target.
 
 | Flag | Meaning |
 | --- | --- |
@@ -47,77 +84,104 @@ A bare `wada-theme` picks a **new random** palette (different from recent ones) 
 | `--random-color` | Same as `--color random`. |
 | `--source wada\|color\|mixed` | Palette source for a plain run (overrides `source` in the config). |
 | `--seed S` | Make the random choice repeatable. |
-| `--preset NAME` | Apply a saved preset **exactly** (byte-for-byte snapshot, nothing is regenerated). |
-| `--preset` | Same, using `default_preset` from the config file. |
-| `--preview` | Print truecolor swatches and change nothing (works with `--combo` / `--color` / `--preset`). |
-| `--list` | List presets, saved palettes, and all 348 combinations with swatches. |
-| `--list-targets` | Show which targets a run would apply (config + flags) and exit. |
+| `--preset NAME` | Apply a saved preset **exactly** (byte-for-byte snapshot). `--preset` alone uses `default_preset`. |
+| `--current` | Re-apply the current palette (e.g. `--current --only cursor` after installing an editor). |
+| `--preview` | Print truecolor swatches, change nothing. |
+| `--list` / `--list-targets` | List presets and combinations / show which targets a run would apply. |
 | `--dry-run` | Print what would change, write nothing. |
-| `--only LIST` | Apply only these targets (comma-separated). Overrides the config set. |
-| `--skip LIST` | Skip these targets (applied after `--only` and the config). |
-| `--icons` | Also recolour the icon theme (opt-in target, off in plain runs). |
-| `--only icons` | Recolour only the icons. With no palette flags it uses the **current** palette instead of picking a new one. |
-| `--icons-off` | Switch back from the generated `Wada-Icons-*` theme to the original one. |
+| `--only LIST` / `--skip LIST` | Apply only / skip these targets (comma list). |
+| `--icons` | Also recolour the icon theme (opt-in, off in plain runs). `--only icons` re-tints with the current palette. |
+| `--icons-off` | Back from the generated icon theme to the original one (removes the app-icon overrides). |
 | `--no-open` | Write the Telegram theme but do not launch the client. |
-| `--save NAME` | Snapshot the look that is on screen now as a named preset. |
-| `--save NAME --force` | Overwrite that preset. |
-| `--init-config` | Write a commented example to `~/.config/wada-theme/config.toml`. |
-| `--init-config --force` | Overwrite an existing config file. |
-| `--revert` | Undo the last run (restores every touched file plus gsettings/dconf). |
-| `--status` | Show the current palette and recent history. |
-| `--help` / `--version` | Help / version. |
+| `--save NAME` (`--force`) | Snapshot the look that is on screen now as a named preset. |
+| `--revert` | Undo the last run (files, gsettings, dconf). |
+| `--restore-original` | Put back everything as it was before the first run. |
+| `--install-adw-gtk3` | User-local adw-gtk3 download. |
+| `--init-config` (`--force`) | Write a commented example config. |
+| `audit-icons` (command) | Resolve every visible app icon through GTK and list what is not tinted. |
+| `--status`, `--help`, `--version` | Status and history / help / version. |
 
-Targets, in order: `alacritty`, `cursor`, `wallpaper`, `gtk`, `shell`, `accent`, `icons`, `telegram`. `icons` is **opt-in**: a plain run does not touch your icon theme.
+Targets, in order: `alacritty`, `kitty`, `foot`, `gnome-terminal`, `cursor`, `code`, `vscodium`, `code-oss`, `code-insiders`, `windsurf`, `wallpaper`, `gtk`, `shell`, `accent`, `icons`, `telegram`. `icons` is opt-in (unless the generated icon theme is already active: then every palette change re-tints it; `--skip icons` opts out).
 
 ```bash
-wada-theme --color '#e85c0c'             # theme everything from one orange
-wada-theme --preview --color '#2f6fe4'   # look first, change nothing
-wada-theme --random-color --skip telegram
-wada-theme --only alacritty,cursor
-wada-theme --skip telegram,wallpaper
-wada-theme --preset deep-slate --skip telegram
-wada-theme --save my-fav
+mordant --color '#e85c0c'             # theme everything from one orange
+mordant --preview --color '#2f6fe4'   # look first, change nothing
+mordant --only alacritty,cursor
+mordant --skip telegram,wallpaper
+mordant --preset deep-slate --skip telegram
+mordant --save my-fav
 ```
 
-## Configuration
+## Configuration reference
 
-CLI flags always override the config file (`~/.config/wada-theme/config.toml`). `wada-theme --init-config` writes the following example (all assignments are commented; uncomment what you need):
+`~/.config/mordant/config.toml` (or `$XDG_CONFIG_HOME/mordant/`). CLI flags always win. `mordant --init-config` writes this, all commented out:
 
 ```toml
-# Targets applied by a plain `wada-theme` run:
-# enabled = ["alacritty", "cursor", "wallpaper", "gtk", "shell", "accent"]
-# disabled = ["telegram"]
+# mordant configuration
+# CLI flags override every value in this file.
+#   mordant setup               detect this machine and write a config with explicit paths
+#   mordant doctor              what was found, what is missing, how to fix it
+#   mordant --init-config       write this example (use --force to overwrite)
+#   mordant --list-targets      show which targets a run would apply
 
-# Convenience toggles (same as adding the name to disabled):
-# gtk = true
-# shell = true
+# Targets applied by a plain run.  Terminals: alacritty, kitty, foot, gnome-terminal.
+# Editors: cursor, code, vscodium, code-oss, code-insiders, windsurf.
+# Others: wallpaper, gtk, shell, accent, icons (opt-in), telegram.
+# Targets that are not installed are skipped, never an error.
+# enabled = ["alacritty", "cursor", "wallpaper", "gtk", "shell", "accent", "telegram"]
+# disabled = ["kitty"]
 
-# Where a plain `wada-theme` run gets its palette:
-#   "wada" (default) | "color" (random main colour) | "mixed" (coin flip per run)
-# --color / --combo / --name always pin the source themselves.
+# Where a plain run gets its palette: "wada" (default), "color" (random main colour), "mixed".
+# --color HEX / --combo / --name always pin the source themselves.
 # source = "wada"
 
-# If set, `wada-theme --preset` with no name applies this snapshot.
+# If set, `mordant --preset` with no name applies this snapshot.
 # default_preset = "deep-slate"
+
+# ---- paths: anything detected can be overridden --------------------------------
+# [paths]
+# pictures = "~/Pictures"          # default: XDG_PICTURES_DIR
+# presets_dir = "~/src/mordant/presets"   # extra place `--save` also writes to
+
+# [wallpaper]
+# dir = "~/Pictures/Wallpapers"    # full path wins over pictures + subfolder
+# subfolder = "Wallpapers"
+# width = 3120
+# height = 2080
+
+# [terminal.alacritty]
+# config = "~/.config/alacritty/alacritty.toml"
+# [terminal.kitty]
+# config = "~/.config/kitty/kitty.conf"
+# [terminal.foot]
+# config = "~/.config/foot/foot.ini"
+# [terminal.gnome-terminal]
+# profile = "<profile uuid>"       # default: the default profile
+
+# [editor.cursor]                  # same keys for code, vscodium, code-oss, code-insiders, windsurf
+# cli = "cursor"
+# config_dir = "~/.config/Cursor"
+# profiles = "auto"                # default profile + every named profile, or ["default", "Work"]
+
+# [telegram]
+# path = "~/Apps/Telegram/Telegram"   # or "flatpak:org.telegram.desktop"
+# auto_open = true                 # false = do not launch the client (same as --no-open)
+
+# [shell]
+# base = "auto"                    # "auto" | "yaru" | "gresource" | "/path/to/theme-dir-or.gresource"
+# enabled = true
+
+# [gtk]
+# enabled = true
 
 # [icons]                          # opt-in: recolour the icon theme to the palette
 # enabled = false                  # true = plain runs include the icons target (or use --icons)
 # base = "auto"                    # theme to recolour: "auto" = the one in use, or e.g. "Papirus-Dark"
-
-# [telegram]
-# auto_open = true                 # false = do not launch the client (same as --no-open)
-
-# [cursor]
-# profiles = "auto"                # default profile + every named profile in storage.json
-# # profiles = ["default", "Work"]
-
-# [wallpaper]
-# dir = "~/Pictures/Wallpapers"
-# width = 3120
-# height = 2080
 ```
 
-`cursor.profiles = "auto"` (the default) updates the default Cursor profile and every named profile listed in `~/.config/Cursor/User/globalStorage/storage.json`. A list such as `["default", "Work"]` limits that set.
+- A key you set always beats detection. `[wallpaper] dir` beats `[paths] pictures` + `subfolder`.
+- `[editor.<id>] profiles = "auto"` themes the default profile plus every named profile found in `storage.json`; a list limits the set. The older `[cursor] profiles` still works.
+- Unknown target names in the file are ignored with a warning.
 
 ## Palette sources
 
@@ -142,53 +206,57 @@ All maths is stdlib-only OKLab / OKLCH (Björn Ottosson's matrices; chroma is re
 
 The capsule wallpaper is unchanged; it takes its gradient from the generated ANSI and accent colours.
 
+
 ## Icons (opt-in)
 
-`wada-theme --only icons` (or `--icons` on a normal run, or `[icons] enabled = true`) recolours the icon theme you already use, so folders and app icons pick up the main colour.
+`mordant --only icons` (or `--icons`, or `[icons] enabled = true`) recolours the icon theme you already use. Once the generated theme is active, a normal run re-tints it for the new palette automatically.
 
-- **Source**: the project ships no icons. It takes the theme currently set in `org.gnome.desktop.interface icon-theme` (WhiteSur, Papirus, Yaru, ...), or `[icons] base = "Name"`, looked up in `~/.local/share/icons`, `~/.icons`, `/usr/local/share/icons` and `/usr/share/icons`. Colourful themes (WhiteSur, Papirus) work best. Papirus, Colloid and WhiteSur are all GPL-3.0; because everything is generated on your machine from a copy you already have, nothing is redistributed. To use Papirus, install it user-locally (its README gives a one-line installer to `~/.local/share/icons`) and set `base = "Papirus-Dark"`.
-- **Tinting**: every colour literal in each SVG (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, a few named colours, in attributes and in `<style>`) is converted to its luma and mapped onto a duotone ramp of the palette: shadows `raise1`/`raise2` → `accent_dark` → `accent` → `accent_light` → highlights `fg`. Gradient structure, ids, `url(#...)` references and alpha are kept, so icons keep their shading but become monochrome in the palette. Embedded PNGs inside SVGs, and plain PNGs, go through the same ramp with Pillow; without Pillow those files are left to the base theme.
-- **Output**: `~/.local/share/icons/Wada-Icons-<slug>` holds the recoloured files (plus recreated symlinks and the base's directory layout), `index.theme` has `Inherits=<base>,hicolor`, and `gtk-update-icon-cache` is run. Symbolic icons are not copied, since GTK recolours them itself. App icons that the base theme does not provide (for example a custom `grok-bot` or `co.anysphere.cursor` that only lives in hicolor or `/usr/share/pixmaps`) are found via installed `.desktop` files, tinted with the same ramp, and written into the generated theme at the matching sizes so they no longer fall through untinted; their alpha, and so rounded corners and shadows, is kept. Anything else still resolves through the base and `hicolor`. A palette that was already generated is reused (about 2 s for a full theme otherwise); `--force` regenerates it. The last 3 generated themes are kept.
-- **Rollback**: `wada-theme --revert` restores the previous icon theme name exactly (it is recorded like every other gsettings key). `wada-theme --icons-off` switches back to the original theme at any time, and `--skip icons` leaves icons alone. `--save NAME` records the icon theme setting in the preset; applying that preset with the icons target restores it.
+- **Source**: the project ships no icons. It takes the theme in `org.gnome.desktop.interface icon-theme` (or `[icons] base = "Name"`), looked up in `$XDG_DATA_HOME/icons`, `~/.icons` and every `XDG_DATA_DIRS` entry. Everything is generated on your machine from a copy you already have.
+- **Tinting**: every colour in each SVG/SVGZ (`#rgb`, `#rrggbb(aa)`, `rgb()`, a few named colours, attributes and `<style>`) is mapped by luma onto a duotone ramp of the palette (`raise1`/`raise2` → `accent_dark` → `accent` → `accent_light` → `fg`). Gradients, ids, `url(#…)` and alpha are kept. Embedded PNGs and plain PNGs go through the same ramp with Pillow; without Pillow they stay as the base has them.
+- **Nothing resolves untinted**: names the base theme lacks are taken from its parent themes, hicolor and pixmaps — including `~/.local/share/flatpak/exports`, `/var/lib/flatpak/exports` and `/var/lib/snapd/desktop` — and tinted into the generated theme. Symlinks to svgz files, absolute symlinks and dangling links become tinted copies.
+- **Absolute `Icon=` paths** (snaps: `/snap/<app>/current/…`, `/opt/<app>/…`): the file is tinted into the theme under `mordant-app-<desktop-id>`, and a user-local `.desktop` override is written to `$XDG_DATA_HOME/applications/` — an exact copy of the original with only `Icon=` changed and an `X-Mordant-Override=true` marker. System `.desktop` files are never touched; a user file that is not ours is never overwritten (set `[icons] edit_user_desktop = true` to allow a backed-up in-place edit of *your own* entries, restored by `--icons-off`). Overrides are tracked in the state file and removed exactly by `--icons-off`, `--revert` (when it goes back to a non-mordant theme) and `--restore-original`.
+- **Audit**: after generating, mordant resolves the icon of every visible app through GTK and reports how many land in the tinted theme (and whether their pixels are on the palette ramp); `mordant audit-icons` repeats that any time and lists leftovers with reasons.
+- **Rollback**: `--revert` restores the previous icon theme name, `--icons-off` switches back at any time. The last 3 generated themes are kept.
 
 ## Presets
 
-Built-in snapshots live in `presets/<name>/`. `--preset` copies those files as-is.
+Built-in snapshots live in `presets/<name>/`; `--preset` copies those files as-is.
 
 - **`deep-slate`** — the original Wada Deep Slate look (teal accent, Deep Slate Green background).
 - **`c309-violet-blue`** — combination 309: Golden Yellow, Apricot Orange, Violet Blue, Vandar Poel's Blue.
 
-`wada-theme --save NAME` stores whatever is currently applied (Alacritty, GTK, Shell, wallpaper, accent, Cursor theme, Telegram theme) under that name in `~/.local/share/wada-theme/presets/` and, when present, `~/src/wada-theme/presets/`. Previously generated palettes also appear in `~/.local/share/wada-theme/palettes/` and can be re-applied with `--preset`.
+`mordant --save NAME` stores whatever is applied now under `$XDG_DATA_HOME/mordant/presets/` (and `[paths] presets_dir`, if set). Generated palettes also appear in `…/palettes/` and can be re-applied with `--preset`.
 
 ## How it works
 
-- Wada source: a dark palette is derived from the combination's base hue, with contrast checks (foreground ≥ 7:1 on the background, accent usable as a fill). ANSI colours are named Wada swatches, lightened when needed.
-- **Alacritty** — writes `~/.config/alacritty/themes/wada-<slug>.toml` and switches the `import` line (live-reloads).
-- **Cursor / VS Code** — rebuilds one extension, `bogd.wada-palette` (last 20 themes, version bump), installs it into the configured profiles, and sets `workbench.colorTheme` / `workbench.preferredDarkColorTheme` in each profile's `settings.json` without touching other keys. Reload the window yourself. The same `.vsix` works in VS Code if you install it there.
-- **Wallpaper** — overlapping rounded capsules on the dark background, layout varies by seed. Saved next to your other wallpapers (the typo `Pictures/Wallpappers` is detected if that folder already exists).
-- **GTK3 / GTK4 / libadwaita** — writes `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`, sets `adw-gtk3-dark`.
-- **GNOME Shell** — a recolour of Yaru-dark plus overrides (flat calendar days until hover, transparent panel pills until hover/open), applied through the user-theme extension via `dconf`.
-- **Icons** — see [Icons](#icons-opt-in).
-- **Accent** — nearest of GNOME's named accents (blue, teal, green, yellow, orange, red, pink, purple, slate).
-- **Telegram Desktop** — a `.tdesktop-theme` zip (`colors.tdesktop-theme` with the official night-theme key list, plus a plain background in the theme's background colour) is written to `~/.local/share/wada-theme/telegram/wada-<slug>.tdesktop-theme` and opened in the detected client so you only press Apply. Detection: `telegram-desktop` / `Telegram` on `PATH`, `~/Apps/Telegram/Telegram` (official tsetup), `.desktop` `TryExec`, snap, Flatpak; otherwise `xdg-open`. Telegram's `tdata` is never touched.
+- **Terminals** — Alacritty: `themes/mordant-<slug>.toml` + the `import` line. kitty: `themes/mordant-<slug>.conf` + one `include` line (and `SIGUSR1` to reload). foot: `themes/mordant-<slug>.ini` + `include=`. GNOME Terminal: the profile's colours via gsettings.
+- **Editors** — one generic extension `mordant.mordant-palette` (last 20 themes, version bump) installed into every selected profile of every detected editor; `workbench.colorTheme` / `preferredDarkColorTheme` set in each profile's `settings.json`, other keys untouched. The pre-rename extension is uninstalled after the new one is in. Reload the window yourself.
+- **Wallpaper** — overlapping rounded capsules on the dark background; the gradient comes from the ANSI and accent colours.
+- **GTK3 / GTK4 / libadwaita** — `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `adw-gtk3-dark` when installed.
+- **GNOME Shell** — the base theme (Yaru-dark dir or the gresource) recoloured plus overrides, installed under the user themes dir and activated through the user-theme extension.
+- **Accent** — nearest of GNOME's named accents (GNOME 47+).
+- **Telegram Desktop** — a `.tdesktop-theme` (official night-theme keys, plain background, message-bubble shadows matched to the bubbles) written to `$XDG_DATA_HOME/mordant/telegram/mordant-<slug>.tdesktop-theme` and opened in the client so you only press Apply. `tdata` is never touched.
 
-## Revert and backups
+## Revert, backups, uninstall
 
-Every apply copies the previous files to `~/.local/share/wada-theme/backups/<timestamp>/`. `wada-theme --revert` restores the last run (one step at a time). `wada-theme --preset deep-slate` returns to the original built-in look.
+Every apply copies the previous files to `$XDG_DATA_HOME/mordant/backups/<timestamp>/`. `mordant --revert` undoes the last run (one step at a time); `mordant --restore-original` returns to the state before the first run; `./install.sh --uninstall` does that and removes the CLI.
+
+## Coming from wada-theme
+
+The project used to be called `wada-theme`. On first run (or `./install.sh`) mordant moves `~/.config/wada-theme` and `~/.local/share/wada-theme` (state, presets, backups, history, config) to the new names and renames Telegram files to `mordant-<slug>`; the `wada-theme` command stays as a deprecated alias that prints a note. Themes already on disk keep working, and the old editor extension is removed once the new one is installed.
 
 ## Limitations
 
-- Already-open GTK apps need a restart to pick up new colours. Reload the Cursor / VS Code window after a theme install. Telegram waits for you to press Apply.
-- Chromium / Chrome are not a first-class target. On Linux they can follow the GTK theme (Chrome: *Settings → Appearance → Use GTK*, or `--gtk-version=3`). Restart the browser; custom Chrome themes still override GTK.
-- Shell generation needs Ubuntu's Yaru-dark. Other distros can still use Alacritty, Cursor, GTK, wallpaper, and Telegram.
-- Icons and third-party dock extensions are left alone.
-- A few Yaru semantic colours (warning orange, success green) stay as Yaru defines them inside the generated shell CSS.
+- Open GTK apps need a restart to pick up colours; reload the editor window; Telegram waits for you to press Apply.
+- Chromium / Chrome follow the GTK colours only in GTK mode (*Settings → Appearance → Use GTK*); custom Chrome themes override them.
+- Shell recolouring of the stock Adwaita theme maps greys by lightness; the Yaru semantic colours (warning, success) stay as the base defines them.
+- Icons in XPM format and `Icon=` files that do not exist cannot be tinted (listed by `audit-icons`).
 
 ## Credits and licence
 
-The colour data in `data/colors.json` comes from [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT, Matt DesLauriers), itself based on work by [Dain M. Blodorn Kim](https://github.com/dblodorn/sanzo-wada) and Sanzo Wada's *A Dictionary of Color Combinations* (Seigensha). The adw-gtk3 theme is installed from [lassekongo83/adw-gtk3](https://github.com/lassekongo83/adw-gtk3). Telegram key names follow the official Desktop night theme.
+The colour data in `data/colors.json` comes from [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT, Matt DesLauriers), itself based on work by [Dain M. Blodorn Kim](https://github.com/dblodorn/sanzo-wada) and **Sanzo Wada**'s *A Dictionary of Color Combinations* (Seigensha), one of mordant's two palette sources. adw-gtk3 is installed from [lassekongo83/adw-gtk3](https://github.com/lassekongo83/adw-gtk3). Telegram key names follow the official Desktop night theme.
 
-This project is MIT-licensed (see [LICENSE](LICENSE)); the MIT notice for the colour dataset is included there.
+MIT-licensed (see [LICENSE](LICENSE)); the MIT notice for the colour dataset is included there.
 
 ## Tests
 

@@ -3,7 +3,7 @@ import io, json, os, stat, sys, tempfile, unittest, zipfile, contextlib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import wada_theme as w
+import mordant as w
 
 OFFICIAL_KEYS = {k["name"] for k in __import__("json").loads((ROOT / "templates/tdesktop-keys.json").read_text())}
 
@@ -156,7 +156,7 @@ class DetectAndApply(unittest.TestCase):
                 w.render_telegram_theme(pal, work / "telegram.tdesktop-theme",
                                         wallpaper=work / meta["wallpaper"])
             ap.telegram(work, meta)
-        dst = w.data_dir() / "telegram" / "wada-deep-slate.tdesktop-theme"
+        dst = w.data_dir() / "telegram" / "mordant-deep-slate.tdesktop-theme"
         self.assertTrue(dst.exists())
         with zipfile.ZipFile(dst) as z:
             self.assertIn("colors.tdesktop-theme", z.namelist())
@@ -188,7 +188,7 @@ if __name__ == "__main__":
 
 class PlainBackgroundTest(unittest.TestCase):
     def test_background_is_plain_theme_bg(self):
-        import wada_theme as wt
+        import mordant as wt
         name, data = wt.telegram_background_bytes({"hex": {"bg": "#1a0e31"}})
         self.assertEqual(name, "background.png")
         self.assertTrue(data.startswith(b"\x89PNG"))

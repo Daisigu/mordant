@@ -2,7 +2,7 @@ import sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import wada_theme as w
+import mordant as w
 SNAP = ROOT / "presets/deep-slate"
 
 
@@ -37,7 +37,7 @@ class SnapshotRender(unittest.TestCase):
 
     def test_cursor_theme(self):
         self.assertEqual(w.render_cursor_theme(self.p),
-                         (SNAP / "cursor-ext/themes/wada-deep-slate.json").read_text())
+                         (SNAP / "cursor-ext/themes/mordant-deep-slate.json").read_text())
 
 
 if __name__ == "__main__":

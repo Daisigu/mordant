@@ -3,7 +3,7 @@ import contextlib, io, json, os, shutil, stat, sys, tempfile, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import wada_theme as w
+import mordant as w
 
 STUBS = {
     "gsettings": '''#!/bin/bash
@@ -48,7 +48,7 @@ class SavePreset(unittest.TestCase):
         (base / "settings.json").write_text('{\n "workbench.colorTheme": "Old",\n "x": 1\n}')
         (base / "profiles/abc").mkdir(parents=True)
         (base / "profiles/abc/settings.json").write_text('{"workbench.colorTheme": "Old"}')
-        (h / "Pictures/Wallpappers").mkdir(parents=True)
+        (h / "Pictures/Wallpapers").mkdir(parents=True)
         (h / "Apps/Telegram").mkdir(parents=True)
         os.symlink(t / "bin/Telegram", h / "Apps/Telegram/Telegram")
         # apply combo 166 so there is a live theme to snapshot
@@ -77,7 +77,7 @@ class SavePreset(unittest.TestCase):
         h = self.home
         self.assertEqual((dest / "gtk4.css").read_bytes(), (h / ".config/gtk-4.0/gtk.css").read_bytes())
         self.assertEqual((dest / "gtk3.css").read_bytes(), (h / ".config/gtk-3.0/gtk.css").read_bytes())
-        theme = (h / ".config/alacritty/themes/wada-c166-deep-slate-green.toml")
+        theme = (h / ".config/alacritty/themes/mordant-c166-deep-slate-green.toml")
         self.assertEqual((dest / "alacritty.toml").read_bytes(), theme.read_bytes())
         self.assertTrue((dest / "shell-theme/gnome-shell/gnome-shell.css").exists())
         self.assertTrue((dest / meta["wallpaper"]).exists())

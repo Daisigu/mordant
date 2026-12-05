@@ -1,15 +1,15 @@
 {
  "slug": "deep-slate",
  "label": "Wada Deep Slate",
- "shell_dir": "Wada-Deep-Slate",
+ "shell_dir": "Mordant-Deep-Slate",
  "accent": "teal",
  "gtk_theme": "adw-gtk3-dark",
  "wallpaper": "wallpaper.png",
- "wallpaper_name": "wada-deep-slate-capsules.png",
+ "wallpaper_name": "mordant-deep-slate-capsules.png",
  "cursor": {
-  "ext_id": "bogd.wada-deep-slate",
+  "ext_id": "mordant.mordant-deep-slate",
   "label": "Wada Deep Slate",
-  "vsix": "wada-deep-slate-1.0.0.vsix"
+  "vsix": "mordant-deep-slate-1.0.0.vsix"
  },
  "combo": null,
  "combo_names": [

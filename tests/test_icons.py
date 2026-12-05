@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import wada_theme as w
+import mordant as w
 import test_apply
 
 PAL = w.derive_color_palette("#e85c0c")["hex"]
@@ -104,12 +104,15 @@ class Generate(Fixture, unittest.TestCase):
         share = Path(self.tmp.name) / ".local/share"
         os.environ["XDG_DATA_HOME"] = str(share)
         os.environ["XDG_DATA_DIRS"] = str(Path(self.tmp.name) / "usr/share")
+        self._extra = w.EXTRA_DATA_DIRS
+        w.EXTRA_DATA_DIRS = ()
         self.icons = share / "icons"
         self.base = self.make_base(self.icons)
         (self.icons / "hicolor/128x128/apps").mkdir(parents=True)
         (self.icons / "hicolor/128x128/apps/grok-bot.png").write_bytes(b"mine")
 
     def tearDown(self):
+        w.EXTRA_DATA_DIRS = self._extra
         for k, v in self.old.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -119,7 +122,7 @@ class Generate(Fixture, unittest.TestCase):
 
     def test_generated_layout(self):
         name, dest, status = w.generate_icon_theme(PAL, "color-e85c0c", "Base")
-        self.assertEqual((name, status), ("Wada-Icons-color-e85c0c", "generated"))
+        self.assertEqual((name, status), ("Mordant-Icons-color-e85c0c", "generated"))
         self.assertEqual(dest, self.icons / name)
         idx = (dest / "index.theme").read_text()
         self.assertIn("Inherits=Base,hicolor", idx)
@@ -155,13 +158,13 @@ class Generate(Fixture, unittest.TestCase):
             os.utime(d, (1000 + i, 1000 + i))
             names.append(n)
         w.prune_icon_themes({names[0]}, limit=2)
-        left = sorted(p.name for p in self.icons.glob("Wada-Icons-*"))
+        left = sorted(p.name for p in self.icons.glob("Mordant-Icons-*"))
         self.assertEqual(left, sorted([names[0], names[4], names[5]]))
 
     def test_base_resolution(self):
         cfg = w.Config()
         self.assertEqual(w.current_icon_base("'WhiteSur'", {}, cfg), "WhiteSur")
-        self.assertEqual(w.current_icon_base("'Wada-Icons-x'", {"icons": {"base": "WhiteSur"}}, cfg), "WhiteSur")
+        self.assertEqual(w.current_icon_base("'Mordant-Icons-x'", {"icons": {"base": "WhiteSur"}}, cfg), "WhiteSur")
         cfg.icons_base = "Papirus-Dark"
         self.assertEqual(w.current_icon_base("'WhiteSur'", {}, cfg), "Papirus-Dark")
 
@@ -259,11 +262,11 @@ class IconsCli(unittest.TestCase):
         self.assertNotIn("[icons]", out)
         out = self.run_cli("--color", "#e85c0c", "--dry-run", "--icons")
         self.assertIn("[icons]", out)
-        self.assertIn("would-generate Wada-Icons-color-e85c0c (base orig)", out)
-        self.assertFalse(list((self.home / ".local/share/icons").glob("Wada-Icons-*")))
+        self.assertIn("would-generate Mordant-Icons-color-e85c0c (base orig)", out)
+        self.assertFalse(list((self.home / ".local/share/icons").glob("Mordant-Icons-*")))
 
     def test_config_enable_and_skip(self):
-        cfg = self.home / ".config/wada-theme"
+        cfg = self.home / ".config/mordant"
         cfg.mkdir(parents=True)
         (cfg / "config.toml").write_text('[icons]\nenabled = true\nbase = "orig"\n')
         self.assertIn("[icons]", self.run_cli("--color", "#e85c0c", "--dry-run"))
@@ -272,40 +275,40 @@ class IconsCli(unittest.TestCase):
     def test_only_icons_apply_and_revert(self):
         ala = (self.home / ".config/alacritty/alacritty.toml").read_text()
         self.run_cli("--color", "#e85c0c", "--only", "icons")
-        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-e85c0c'")
-        self.assertTrue((self.home / ".local/share/icons/Wada-Icons-color-e85c0c/index.theme").exists())
+        self.assertEqual(self.gs(*self.ICON), "'Mordant-Icons-color-e85c0c'")
+        self.assertTrue((self.home / ".local/share/icons/Mordant-Icons-color-e85c0c/index.theme").exists())
         self.assertEqual((self.home / ".config/alacritty/alacritty.toml").read_text(), ala)   # nothing else touched
         self.assertFalse((self.home / ".config/gtk-3.0/gtk.css").exists())
-        st = json.loads((self.home / ".local/share/wada-theme/state.json").read_text())
-        self.assertEqual(st["icons"], {"base": "orig", "theme": "Wada-Icons-color-e85c0c"})
+        st = json.loads((self.home / ".local/share/mordant/state.json").read_text())
+        self.assertEqual(st["icons"], {"base": "orig", "theme": "Mordant-Icons-color-e85c0c"})
         self.run_cli("--revert")
         self.assertEqual(self.gs(*self.ICON), "'orig'")
 
     def test_recolour_again_uses_original_base(self):
         self.run_cli("--color", "#e85c0c", "--only", "icons")
         self.run_cli("--color", "#2f6fe4", "--only", "icons")
-        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-2f6fe4'")
-        idx = (self.home / ".local/share/icons/Wada-Icons-color-2f6fe4/index.theme").read_text()
+        self.assertEqual(self.gs(*self.ICON), "'Mordant-Icons-color-2f6fe4'")
+        idx = (self.home / ".local/share/icons/Mordant-Icons-color-2f6fe4/index.theme").read_text()
         self.assertIn("Inherits=orig,hicolor", idx)
 
     def test_plain_run_retints_while_icons_are_on(self):
         self.run_cli("--color", "#e85c0c", "--only", "icons")
         self.run_cli("--color", "#2f6fe4", "--skip", "telegram")           # no --icons needed
-        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-2f6fe4'")
-        self.assertTrue((self.home / ".local/share/icons/Wada-Icons-color-2f6fe4/index.theme").exists())
+        self.assertEqual(self.gs(*self.ICON), "'Mordant-Icons-color-2f6fe4'")
+        self.assertTrue((self.home / ".local/share/icons/Mordant-Icons-color-2f6fe4/index.theme").exists())
         self.assertIn("Inherits=orig,hicolor",
-                      (self.home / ".local/share/icons/Wada-Icons-color-2f6fe4/index.theme").read_text())
+                      (self.home / ".local/share/icons/Mordant-Icons-color-2f6fe4/index.theme").read_text())
         self.run_cli("--revert")                                            # one step back: old Wada theme
-        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-e85c0c'")
+        self.assertEqual(self.gs(*self.ICON), "'Mordant-Icons-color-e85c0c'")
 
     def test_plain_run_skip_icons_and_icons_off_stay_untouched(self):
         self.run_cli("--color", "#e85c0c", "--only", "icons")
         self.run_cli("--color", "#2f6fe4", "--skip", "telegram,icons")      # explicit opt-out
-        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-e85c0c'")
+        self.assertEqual(self.gs(*self.ICON), "'Mordant-Icons-color-e85c0c'")
         self.run_cli("--icons-off")
         self.run_cli("--color", "#3fbf6a", "--skip", "telegram")            # icons are off: plain run leaves them
         self.assertEqual(self.gs(*self.ICON), "'orig'")
-        self.assertFalse((self.home / ".local/share/icons/Wada-Icons-color-3fbf6a").exists())
+        self.assertFalse((self.home / ".local/share/icons/Mordant-Icons-color-3fbf6a").exists())
 
     def test_resolve_targets_follow_flag(self):
         ns = type("A", (), dict(only=None, skip=None, icons=False))()
@@ -326,18 +329,18 @@ class IconsCli(unittest.TestCase):
         self.run_cli("--color", "#e85c0c", "--only", "alacritty")
         out = self.run_cli("--only", "icons")
         self.assertIn("using the current palette", out)
-        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-e85c0c'")
+        self.assertEqual(self.gs(*self.ICON), "'Mordant-Icons-color-e85c0c'")
 
     def test_save_records_icon_theme(self):
         self.run_cli("--color", "#e85c0c", "--icons", "--skip", "telegram")
         self.run_cli("--save", "orangey")
-        meta = json.loads((self.home / ".local/share/wada-theme/presets/orangey/preset.json").read_text())
-        self.assertEqual(meta["icons"]["theme"], "Wada-Icons-color-e85c0c")
+        meta = json.loads((self.home / ".local/share/mordant/presets/orangey/preset.json").read_text())
+        self.assertEqual(meta["icons"]["theme"], "Mordant-Icons-color-e85c0c")
         self.assertEqual(meta["icons"]["base"], "orig")
 
     def test_dry_run_preset_keeps_the_preset(self):
         self.run_cli("--color", "#e85c0c", "--only", "alacritty")
-        art = self.home / ".local/share/wada-theme/palettes/color-e85c0c"
+        art = self.home / ".local/share/mordant/palettes/color-e85c0c"
         self.assertTrue(art.exists())
         self.run_cli("--preset", "color-e85c0c", "--dry-run")
         self.assertTrue((art / "preset.json").exists())
@@ -356,7 +359,7 @@ class IconsCli(unittest.TestCase):
         (self.home / ".local/share/icons/hicolor/128x128/apps").mkdir(parents=True)
         (self.home / ".local/share/icons/hicolor/128x128/apps/grok-bot.png").write_bytes(rounded_png(128))
         self.run_cli("--color", "#e85c0c", "--only", "icons")
-        dest = self.home / ".local/share/icons/Wada-Icons-color-e85c0c"
+        dest = self.home / ".local/share/icons/Mordant-Icons-color-e85c0c"
         self.assertTrue((dest / "128x128/apps/grok-bot.png").exists())
         self.assertIn("128x128/apps", (dest / "index.theme").read_text())
         self.assertIn("from hicolor/pixmaps", self.run_cli("--color", "#e85c0c", "--only", "icons", "--force"))

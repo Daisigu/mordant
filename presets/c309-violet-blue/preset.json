@@ -1,13 +1,13 @@
 {
  "slug": "c309-violet-blue",
  "label": "Wada C309 Violet Blue",
- "shell_dir": "Wada-C309-Violet-Blue",
+ "shell_dir": "Mordant-C309-Violet-Blue",
  "accent": "orange",
  "gtk_theme": "adw-gtk3-dark",
  "wallpaper": "wallpaper.png",
- "wallpaper_name": "wada-c309-violet-blue-capsules.png",
+ "wallpaper_name": "mordant-c309-violet-blue-capsules.png",
  "cursor": {
-  "ext_id": "bogd.wada-palette",
+  "ext_id": "mordant.mordant-palette",
   "label": "Wada C309 Violet Blue",
   "theme_file": "cursor-theme.json"
  },

@@ -2,7 +2,7 @@ import json, sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import wada_theme as w
+import mordant as w
 
 
 class Settings(unittest.TestCase):
@@ -22,9 +22,9 @@ class Settings(unittest.TestCase):
         self.assertEqual(json.loads(w.set_json_string("", "k", "v")), {"k": "v"})
 
     def test_alacritty_import_replaced(self):
-        t = '[general]\nimport = ["~/.config/alacritty/themes/wada-deep-slate.toml"]\n\n[window]\nopacity = 0.9\n'
-        r = w.set_alacritty_import(t, "~/.config/alacritty/themes/wada-x.toml")
-        self.assertIn('import = ["~/.config/alacritty/themes/wada-x.toml"]', r)
+        t = '[general]\nimport = ["~/.config/alacritty/themes/mordant-deep-slate.toml"]\n\n[window]\nopacity = 0.9\n'
+        r = w.set_alacritty_import(t, "~/.config/alacritty/themes/mordant-x.toml")
+        self.assertIn('import = ["~/.config/alacritty/themes/mordant-x.toml"]', r)
         self.assertNotIn("deep-slate", r)
         self.assertIn("opacity = 0.9", r)
 
