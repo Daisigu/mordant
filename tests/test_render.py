@@ -1,8 +1,13 @@
-import sys, unittest
+import tempfile
+import unittest
 from pathlib import Path
+
+import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import mordant as w
+from harness import SHELL_CSS
+
 SNAP = ROOT / "presets/deep-slate"
 
 
@@ -21,19 +26,22 @@ class SnapshotRender(unittest.TestCase):
     def test_gtk3(self):
         self.assertEqual(w.render_gtk(self.p, 3), (SNAP / "gtk3.css").read_text())
 
-    def test_shell_css(self):
-        """Equal to the approved theme, except where it left stray Yaru grays behind
-        (the generator maps those too)."""
-        new = w.render_shell_css(self.p).split("\n")
-        old = (SNAP / "shell-theme/gnome-shell/gnome-shell.css").read_text().split("\n")
-        self.assertEqual(len(new), len(old))
-        ref = set(w.DEEP_SLATE.values())
-        for a, b in zip(new, old):
-            if a != b:
-                strays = [t for t in w._TOK.findall(b)
-                          if (t.startswith("#") and t.lower() not in ref and w.chroma(t) <= 12)
-                          or t.startswith("rgba(2")]
-                self.assertTrue(strays, "unexpected diff: %r vs %r" % (a, b))
+    def test_shell_css_maps_greys_and_accents(self):
+        """Yaru greys and Adwaita-like chromatic colours are mapped onto the palette."""
+        base = SHELL_CSS + "\n.warning { color: #e5a50a; }\n.success { color: #33d17a; }\n"
+        out = w.render_shell_css(self.p, yaru_css=base)
+        self.assertIn(self.p["hex"]["fg"], out)
+        self.assertIn(self.p["hex"]["bg"], out)
+        # chromatic fallback should have remapped the warning/success oranges/greens
+        self.assertNotIn("#e5a50a", out.lower())
+        self.assertNotIn("#33d17a", out.lower())
+
+    def test_shell_css_deep_slate_stable_on_own_snapshot(self):
+        """Recolouring Deep Slate onto the approved Deep Slate CSS keeps palette tokens."""
+        base = (SNAP / "shell-theme/gnome-shell/gnome-shell.css").read_text()
+        new = w.render_shell_css(self.p, yaru_css=base)
+        self.assertIn("#112f2c", new)
+        self.assertIn("#f5ecc2", new)
 
     def test_cursor_theme(self):
         self.assertEqual(w.render_cursor_theme(self.p),

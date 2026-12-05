@@ -13,10 +13,12 @@ import test_icons
 
 BASE_STUBS = {
     "gsettings": '''#!/bin/bash
-f="$STUB/gs_$(echo "$2_$3" | tr '/:' '__')"; if [ "$1" = get ]; then cat "$f" 2>/dev/null || echo "'orig'"; elif [ "$1" = set ]; then echo "$4" > "$f"; fi''',
+f="$STUB/gs_$(echo "$2_$3" | tr '/:' '__')"; if [ "$1" = get ]; then cat "$f" 2>/dev/null || echo "'orig'"; elif [ "$1" = set ]; then echo "$4" > "$f"; elif [ "$1" = list-keys ]; then echo "accent-color gtk-theme icon-theme"; fi''',
     "dconf": '''#!/bin/bash
 f="$STUB/dc_$(echo $2|tr / _)"; if [ "$1" = read ]; then cat "$f" 2>/dev/null; else echo "$3" > "$f"; fi''',
     "journalctl": "#!/bin/bash\ntrue",
+    "gtk-update-icon-cache": "#!/bin/bash\ntrue",
+    "xdg-open": "#!/bin/bash\necho \"$@\" >> \"$STUB/xdg-open.log\"",
 }
 CSS = "stage { color: #ffffff; }\n#panel { background-color: #2c001e; }\n"
 
@@ -43,11 +45,15 @@ class Machine:
         for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_PICTURES_DIR", "XDG_CURRENT_DESKTOP"):
             os.environ.pop(k, None)
         os.environ.update(HOME=str(self.home), STUB=str(self.stub), PATH=str(self.bin),
-                          XDG_DATA_DIRS=str(self.share), XDG_CURRENT_DESKTOP="GNOME")
+                          XDG_DATA_DIRS=str(self.share), XDG_CURRENT_DESKTOP="GNOME",
+                          MORDANT_TEST="1", TMPDIR=str(t))
         self.extra = w.EXTRA_DATA_DIRS
         w.EXTRA_DATA_DIRS = ()
-        self.osr = mock.patch.object(D, "os_release", return_value=os_release or {"ID": "ubuntu", "ID_LIKE": "debian"})
+        # Patch the package module (shim `detect` and `mordant.detect` must stay in sync).
+        import mordant.detect as MD
+        self.osr = mock.patch.object(MD, "os_release", return_value=os_release or {"ID": "ubuntu", "ID_LIKE": "debian"})
         self.osr.start()
+        D.os_release = MD.os_release
 
     def script(self, name, body, where=None):
         p = (where or self.bin) / name
@@ -179,7 +185,7 @@ class Doctor(unittest.TestCase):
 
     def test_fedora_hints_and_plan(self):
         self.m = m = fedora_like()
-        out = m.cli("doctor")
+        out = m.cli("doctor", "--verbose")
         self.assertIn("MISS", out)
         self.assertIn("dnf install", out)                          # distro-specific package hint
         self.assertIn("adw-gtk3", out)

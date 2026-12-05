@@ -168,11 +168,19 @@ height = 2080
 
 class CliHooks(unittest.TestCase):
     def setUp(self):
+        import stat as _stat
         self.tmp = tempfile.TemporaryDirectory()
-        self.home = Path(self.tmp.name) / "home"
+        t = Path(self.tmp.name)
+        self.home = t / "home"
         self.home.mkdir()
+        b = t / "bin"; b.mkdir()
+        for n, body in {
+            "gsettings": "#!/bin/bash\n[ \"$1\" = get ] && echo \"'orig'\" || true\n",
+            "dconf": "#!/bin/bash\ntrue\n",
+        }.items():
+            p = b / n; p.write_text(body); p.chmod(p.stat().st_mode | _stat.S_IEXEC)
         self.env = dict(os.environ)
-        os.environ["HOME"] = str(self.home)
+        os.environ.update(HOME=str(self.home), PATH=str(b), MORDANT_TEST="1", TMPDIR=str(t))
         w._CONFIG = None
 
     def tearDown(self):
@@ -239,7 +247,7 @@ class CursorProfileFilter(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.home = Path(self.tmp.name)
         self.env = dict(os.environ)
-        os.environ["HOME"] = str(self.home)
+        os.environ.update(HOME=str(self.home), MORDANT_TEST="1", TMPDIR=str(self.tmp.name))
         base = self.home / ".config/Cursor/User"
         (base / "globalStorage").mkdir(parents=True)
         import json

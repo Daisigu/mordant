@@ -109,8 +109,9 @@ class DetectAndApply(unittest.TestCase):
         # official tsetup layout
         os.symlink(tg, self.home / "Apps/Telegram/Telegram")
         self.env = dict(os.environ)
+        # stub-only PATH + MORDANT_TEST: never fall through to real binaries / real HOME
         os.environ.update(HOME=str(self.home), STUB=str(self.stub),
-                          PATH=str(t / "bin") + ":" + self.env["PATH"])
+                          PATH=str(t / "bin"), MORDANT_TEST="1", TMPDIR=str(t))
         # minimal gsettings stubs already unused if we only call telegram helpers,
         # but apply() may call gnome tools — install no-op stubs
         for n, body in {
@@ -119,6 +120,7 @@ class DetectAndApply(unittest.TestCase):
             "cursor": "#!/bin/bash\ntrue\n",
             "gnome-extensions": "#!/bin/bash\necho user-theme@x\n",
             "journalctl": "#!/bin/bash\ntrue\n",
+            "xdg-open": "#!/bin/bash\necho \"$@\" >> \"$STUB/xdg-open.log\"\n",
         }.items():
             p = t / "bin" / n
             if not p.exists():
@@ -180,6 +182,18 @@ class DetectAndApply(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             ap.telegram(work, meta)
         self.assertFalse((self.stub / "telegram.log").exists())
+
+
+    def test_xdg_open_when_no_client(self):
+        # remove Telegram from PATH and Apps
+        (self.home / "Apps/Telegram/Telegram").unlink()
+        (Path(self.tmp.name) / "bin/Telegram").unlink()
+        theme = w.data_dir() / "telegram" / "mordant-x.tdesktop-theme"
+        theme.parent.mkdir(parents=True, exist_ok=True)
+        theme.write_text("x")
+        cmd = w.open_telegram_theme(theme)
+        self.assertEqual(cmd[0], "xdg-open")
+        self.assertIn(str(theme), (self.stub / "xdg-open.log").read_text())
 
 
 if __name__ == "__main__":

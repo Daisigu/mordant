@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mordant as w
-import test_apply
+from harness import ApplyHome
 
 
 class OklchMath(unittest.TestCase):
@@ -121,10 +121,8 @@ class Sources(unittest.TestCase):
         w.load_config(Path("/nonexistent"))
 
 
-class ColorCli(unittest.TestCase):
-    """Whole-pipeline checks, reusing the fake-HOME harness of test_apply."""
-    _A = test_apply.ApplyRevert
-    setUp, tearDown, run_cli, gs = _A.setUp, _A.tearDown, _A.run_cli, _A.gs
+class ColorCli(ApplyHome):
+    """Whole-pipeline checks, reusing the fake-HOME harness."""
 
     def test_preview_changes_nothing(self):
         out = self.run_cli("--preview", "--color", "#e85c0c")
