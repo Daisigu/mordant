@@ -1,0 +1,1870 @@
+[
+ {
+  "name": "windowBg",
+  "role": "bg"
+ },
+ {
+  "name": "windowFg",
+  "role": "fg"
+ },
+ {
+  "name": "windowBgOver",
+  "role": "raise1"
+ },
+ {
+  "name": "windowBgRipple",
+  "role": "raise1"
+ },
+ {
+  "name": "windowFgOver",
+  "role": "fg"
+ },
+ {
+  "name": "windowSubTextFg",
+  "role": "mineral"
+ },
+ {
+  "name": "windowSubTextFgOver",
+  "role": "mineral"
+ },
+ {
+  "name": "windowBoldFg",
+  "role": "fg"
+ },
+ {
+  "name": "windowBoldFgOver",
+  "role": "fg"
+ },
+ {
+  "name": "windowBgActive",
+  "role": "accent"
+ },
+ {
+  "name": "windowFgActive",
+  "role": "fg"
+ },
+ {
+  "name": "windowActiveTextFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "windowShadowFg",
+  "role": "black"
+ },
+ {
+  "name": "windowShadowFgFallback",
+  "role": "bg"
+ },
+ {
+  "name": "shadowFg",
+  "role": "black"
+ },
+ {
+  "name": "slideFadeOutBg",
+  "role": "black"
+ },
+ {
+  "name": "slideFadeOutShadowFg",
+  "alias": "windowShadowFg"
+ },
+ {
+  "name": "imageBg",
+  "role": "black"
+ },
+ {
+  "name": "imageBgTransparent",
+  "role": "fg"
+ },
+ {
+  "name": "activeButtonBg",
+  "role": "accent"
+ },
+ {
+  "name": "activeButtonBgOver",
+  "role": "accent_hover"
+ },
+ {
+  "name": "activeButtonBgRipple",
+  "role": "accent_dark"
+ },
+ {
+  "name": "activeButtonFg",
+  "role": "fg"
+ },
+ {
+  "name": "activeButtonFgOver",
+  "role": "fg"
+ },
+ {
+  "name": "activeButtonSecondaryFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "activeButtonSecondaryFgOver",
+  "alias": "activeButtonSecondaryFg"
+ },
+ {
+  "name": "activeLineFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "activeLineFgError",
+  "role": "red"
+ },
+ {
+  "name": "lightButtonBg",
+  "role": "bg"
+ },
+ {
+  "name": "lightButtonBgOver",
+  "role": "bg3"
+ },
+ {
+  "name": "lightButtonBgRipple",
+  "role": "raise1"
+ },
+ {
+  "name": "lightButtonFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "lightButtonFgOver",
+  "alias": "lightButtonFg"
+ },
+ {
+  "name": "attentionButtonFg",
+  "role": "red"
+ },
+ {
+  "name": "attentionButtonFgOver",
+  "role": "coral"
+ },
+ {
+  "name": "attentionButtonBgOver",
+  "role": "raise2"
+ },
+ {
+  "name": "attentionButtonBgRipple",
+  "role": "red"
+ },
+ {
+  "name": "outlineButtonBg",
+  "alias": "windowBg"
+ },
+ {
+  "name": "outlineButtonBgOver",
+  "role": "bg3"
+ },
+ {
+  "name": "outlineButtonOutlineFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "outlineButtonBgRipple",
+  "role": "raise1"
+ },
+ {
+  "name": "menuBg",
+  "role": "bg"
+ },
+ {
+  "name": "menuBgOver",
+  "role": "raise1"
+ },
+ {
+  "name": "menuBgRipple",
+  "role": "bg3"
+ },
+ {
+  "name": "menuIconFg",
+  "role": "plum"
+ },
+ {
+  "name": "menuIconFgOver",
+  "role": "fg"
+ },
+ {
+  "name": "menuSubmenuArrowFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "menuFgDisabled",
+  "role": "slate"
+ },
+ {
+  "name": "menuSeparatorFg",
+  "role": "raise1"
+ },
+ {
+  "name": "scrollBarBg",
+  "role": "fg"
+ },
+ {
+  "name": "scrollBarBgOver",
+  "role": "fg"
+ },
+ {
+  "name": "scrollBg",
+  "role": "fg"
+ },
+ {
+  "name": "scrollBgOver",
+  "role": "fg"
+ },
+ {
+  "name": "smallCloseIconFg",
+  "role": "plum"
+ },
+ {
+  "name": "smallCloseIconFgOver",
+  "role": "white"
+ },
+ {
+  "name": "radialFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "radialBg",
+  "role": "black"
+ },
+ {
+  "name": "placeholderFg",
+  "role": "mineral"
+ },
+ {
+  "name": "placeholderFgActive",
+  "role": "plum"
+ },
+ {
+  "name": "inputBorderFg",
+  "role": "raise2"
+ },
+ {
+  "name": "filterInputBorderFg",
+  "role": "raise1"
+ },
+ {
+  "name": "filterInputInactiveBg",
+  "role": "bg3"
+ },
+ {
+  "name": "checkboxFg",
+  "role": "plum"
+ },
+ {
+  "name": "sliderBgInactive",
+  "role": "raise2"
+ },
+ {
+  "name": "sliderBgActive",
+  "role": "accent_hover"
+ },
+ {
+  "name": "tooltipBg",
+  "role": "bg"
+ },
+ {
+  "name": "tooltipFg",
+  "role": "fg"
+ },
+ {
+  "name": "tooltipBorderFg",
+  "role": "bg"
+ },
+ {
+  "name": "titleShadow",
+  "role": "black"
+ },
+ {
+  "name": "titleBg",
+  "role": "bg2"
+ },
+ {
+  "name": "titleBgActive",
+  "role": "bg2"
+ },
+ {
+  "name": "titleButtonBg",
+  "alias": "titleBg"
+ },
+ {
+  "name": "titleButtonFg",
+  "role": "plum"
+ },
+ {
+  "name": "titleButtonBgOver",
+  "role": "raise1"
+ },
+ {
+  "name": "titleButtonFgOver",
+  "role": "fg"
+ },
+ {
+  "name": "titleButtonBgActive",
+  "role": "raise1"
+ },
+ {
+  "name": "titleButtonFgActive",
+  "alias": "titleButtonFg"
+ },
+ {
+  "name": "titleButtonBgActiveOver",
+  "role": "raise2"
+ },
+ {
+  "name": "titleButtonFgActiveOver",
+  "alias": "titleButtonFgOver"
+ },
+ {
+  "name": "titleButtonCloseBg",
+  "alias": "titleButtonBg"
+ },
+ {
+  "name": "titleButtonCloseFg",
+  "alias": "titleButtonFg"
+ },
+ {
+  "name": "titleButtonCloseBgOver",
+  "role": "red"
+ },
+ {
+  "name": "titleButtonCloseFgOver",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "titleButtonCloseBgActive",
+  "role": "raise1"
+ },
+ {
+  "name": "titleButtonCloseFgActive",
+  "alias": "titleButtonCloseFg"
+ },
+ {
+  "name": "titleButtonCloseBgActiveOver",
+  "role": "red"
+ },
+ {
+  "name": "titleButtonCloseFgActiveOver",
+  "alias": "titleButtonCloseFgOver"
+ },
+ {
+  "name": "titleFg",
+  "role": "fg"
+ },
+ {
+  "name": "titleFgActive",
+  "role": "fg"
+ },
+ {
+  "name": "trayCounterBg",
+  "role": "red"
+ },
+ {
+  "name": "trayCounterBgMute",
+  "role": "mineral"
+ },
+ {
+  "name": "trayCounterFg",
+  "role": "fg"
+ },
+ {
+  "name": "trayCounterBgMacInvert",
+  "role": "fg"
+ },
+ {
+  "name": "trayCounterFgMacInvert",
+  "role": "fg"
+ },
+ {
+  "name": "layerBg",
+  "role": "bg"
+ },
+ {
+  "name": "cancelIconFg",
+  "role": "mineral"
+ },
+ {
+  "name": "cancelIconFgOver",
+  "role": "fg"
+ },
+ {
+  "name": "boxBg",
+  "role": "bg"
+ },
+ {
+  "name": "boxTextFg",
+  "alias": "windowFg"
+ },
+ {
+  "name": "boxTextFgGood",
+  "role": "accent_hover"
+ },
+ {
+  "name": "boxTextFgError",
+  "role": "red"
+ },
+ {
+  "name": "boxTitleFg",
+  "role": "fg"
+ },
+ {
+  "name": "boxSearchBg",
+  "role": "bg3"
+ },
+ {
+  "name": "boxTitleAdditionalFg",
+  "role": "mineral"
+ },
+ {
+  "name": "boxTitleCloseFg",
+  "alias": "cancelIconFg"
+ },
+ {
+  "name": "boxTitleCloseFgOver",
+  "alias": "cancelIconFgOver"
+ },
+ {
+  "name": "membersAboutLimitFg",
+  "role": "mineral"
+ },
+ {
+  "name": "contactsBg",
+  "role": "bg"
+ },
+ {
+  "name": "contactsBgOver",
+  "role": "bg3"
+ },
+ {
+  "name": "contactsNameFg",
+  "alias": "boxTextFg"
+ },
+ {
+  "name": "contactsStatusFg",
+  "role": "mineral"
+ },
+ {
+  "name": "contactsStatusFgOver",
+  "role": "mineral"
+ },
+ {
+  "name": "contactsStatusFgOnline",
+  "role": "accent_hover"
+ },
+ {
+  "name": "photoCropFadeBg",
+  "alias": "layerBg"
+ },
+ {
+  "name": "photoCropPointFg",
+  "role": "fg"
+ },
+ {
+  "name": "callArrowFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "callArrowMissedFg",
+  "role": "coral"
+ },
+ {
+  "name": "introBg",
+  "alias": "windowBg"
+ },
+ {
+  "name": "introTitleFg",
+  "role": "fg"
+ },
+ {
+  "name": "introDescriptionFg",
+  "role": "mineral"
+ },
+ {
+  "name": "introErrorFg",
+  "role": "red"
+ },
+ {
+  "name": "introCoverTopBg",
+  "role": "accent_dark"
+ },
+ {
+  "name": "introCoverBottomBg",
+  "role": "accent"
+ },
+ {
+  "name": "introCoverIconsFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "introCoverPlaneTrace",
+  "role": "accent_hover"
+ },
+ {
+  "name": "introCoverPlaneInner",
+  "role": "fg"
+ },
+ {
+  "name": "introCoverPlaneOuter",
+  "role": "white"
+ },
+ {
+  "name": "introCoverPlaneTop",
+  "role": "fg"
+ },
+ {
+  "name": "dialogsMenuIconFg",
+  "alias": "menuIconFg"
+ },
+ {
+  "name": "dialogsMenuIconFgOver",
+  "alias": "menuIconFgOver"
+ },
+ {
+  "name": "dialogsBg",
+  "alias": "windowBg"
+ },
+ {
+  "name": "dialogsNameFg",
+  "role": "fg"
+ },
+ {
+  "name": "dialogsChatIconFg",
+  "alias": "dialogsNameFg"
+ },
+ {
+  "name": "dialogsDateFg",
+  "role": "plum"
+ },
+ {
+  "name": "dialogsTextFg",
+  "role": "mineral"
+ },
+ {
+  "name": "dialogsTextFgService",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsDraftFg",
+  "role": "coral"
+ },
+ {
+  "name": "dialogsVerifiedIconBg",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsVerifiedIconFg",
+  "role": "bg"
+ },
+ {
+  "name": "dialogsSendingIconFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "dialogsSentIconFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsUnreadBg",
+  "role": "accent"
+ },
+ {
+  "name": "dialogsUnreadBgMuted",
+  "role": "slate"
+ },
+ {
+  "name": "dialogsUnreadFg",
+  "role": "fg"
+ },
+ {
+  "name": "dialogsBgOver",
+  "role": "bg3"
+ },
+ {
+  "name": "dialogsOnlineBadgeFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsNameFgOver",
+  "alias": "windowBoldFgOver"
+ },
+ {
+  "name": "dialogsChatIconFgOver",
+  "alias": "dialogsNameFgOver"
+ },
+ {
+  "name": "dialogsDateFgOver",
+  "role": "mineral"
+ },
+ {
+  "name": "dialogsTextFgOver",
+  "role": "mineral"
+ },
+ {
+  "name": "dialogsTextFgServiceOver",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsDraftFgOver",
+  "alias": "dialogsDraftFg"
+ },
+ {
+  "name": "dialogsVerifiedIconBgOver",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsVerifiedIconFgOver",
+  "alias": "dialogsVerifiedIconFg"
+ },
+ {
+  "name": "dialogsSendingIconFgOver",
+  "alias": "dialogsSendingIconFg"
+ },
+ {
+  "name": "dialogsSentIconFgOver",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsUnreadBgOver",
+  "role": "accent_hover"
+ },
+ {
+  "name": "dialogsUnreadBgMutedOver",
+  "role": "plum"
+ },
+ {
+  "name": "dialogsUnreadFgOver",
+  "alias": "dialogsUnreadFg"
+ },
+ {
+  "name": "dialogsBgActive",
+  "role": "accent"
+ },
+ {
+  "name": "dialogsNameFgActive",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "dialogsChatIconFgActive",
+  "alias": "dialogsNameFgActive"
+ },
+ {
+  "name": "dialogsDateFgActive",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "dialogsTextFgActive",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "dialogsTextFgServiceActive",
+  "alias": "dialogsTextFgActive"
+ },
+ {
+  "name": "dialogsDraftFgActive",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsVerifiedIconBgActive",
+  "alias": "dialogsTextFgActive"
+ },
+ {
+  "name": "dialogsVerifiedIconFgActive",
+  "alias": "dialogsBgActive"
+ },
+ {
+  "name": "dialogsSendingIconFgActive",
+  "role": "fg"
+ },
+ {
+  "name": "dialogsSentIconFgActive",
+  "alias": "dialogsTextFgActive"
+ },
+ {
+  "name": "dialogsUnreadBgActive",
+  "alias": "dialogsTextFgActive"
+ },
+ {
+  "name": "dialogsUnreadBgMutedActive",
+  "role": "accent_light"
+ },
+ {
+  "name": "dialogsUnreadFgActive",
+  "role": "accent"
+ },
+ {
+  "name": "dialogsOnlineBadgeFgActive",
+  "role": "fg"
+ },
+ {
+  "name": "dialogsRippleBg",
+  "role": "raise1"
+ },
+ {
+  "name": "dialogsRippleBgActive",
+  "role": "accent"
+ },
+ {
+  "name": "dialogsForwardBg",
+  "alias": "dialogsBgActive"
+ },
+ {
+  "name": "dialogsForwardFg",
+  "alias": "dialogsNameFgActive"
+ },
+ {
+  "name": "searchedBarBg",
+  "role": "bg3"
+ },
+ {
+  "name": "searchedBarFg",
+  "role": "white"
+ },
+ {
+  "name": "topBarBg",
+  "role": "bg2"
+ },
+ {
+  "name": "emojiPanBg",
+  "alias": "windowBg"
+ },
+ {
+  "name": "emojiPanCategories",
+  "role": "bg"
+ },
+ {
+  "name": "emojiPanHeaderFg",
+  "role": "mineral"
+ },
+ {
+  "name": "emojiPanHeaderBg",
+  "role": "bg2"
+ },
+ {
+  "name": "stickerPanDeleteBg",
+  "role": "black"
+ },
+ {
+  "name": "stickerPanDeleteFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "stickerPreviewBg",
+  "role": "black"
+ },
+ {
+  "name": "historyTextInFg",
+  "alias": "windowFg"
+ },
+ {
+  "name": "historyTextInFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyTextOutFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyTextOutFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyLinkInFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "historyLinkInFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyLinkOutFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "historyLinkOutFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileNameInFg",
+  "alias": "historyTextInFg"
+ },
+ {
+  "name": "historyFileNameInFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileNameOutFg",
+  "alias": "historyTextOutFg"
+ },
+ {
+  "name": "historyFileNameOutFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyOutIconFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "historyOutIconFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyIconFgInverted",
+  "role": "fg"
+ },
+ {
+  "name": "historySendingOutIconFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "historySendingInIconFg",
+  "role": "mineral"
+ },
+ {
+  "name": "historySendingInvertedIconFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyCallArrowInFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "historyCallArrowInFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyCallArrowMissedInFg",
+  "alias": "callArrowMissedFg"
+ },
+ {
+  "name": "historyCallArrowMissedInFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyCallArrowOutFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyCallArrowOutFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyUnreadBarBg",
+  "role": "bg"
+ },
+ {
+  "name": "historyUnreadBarBorder",
+  "role": "black"
+ },
+ {
+  "name": "historyUnreadBarFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyForwardChooseBg",
+  "role": "black"
+ },
+ {
+  "name": "historyForwardChooseFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "historyPeer1NameFg",
+  "role": "coral"
+ },
+ {
+  "name": "historyPeer1NameFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyPeer1UserpicBg",
+  "role": "coral"
+ },
+ {
+  "name": "historyPeer2NameFg",
+  "role": "cobalt"
+ },
+ {
+  "name": "historyPeer2NameFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyPeer2UserpicBg",
+  "role": "cobalt"
+ },
+ {
+  "name": "historyPeer3NameFg",
+  "role": "cursor"
+ },
+ {
+  "name": "historyPeer3NameFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyPeer3UserpicBg",
+  "role": "cursor"
+ },
+ {
+  "name": "historyPeer4NameFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "historyPeer4NameFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyPeer4UserpicBg",
+  "role": "accent_light"
+ },
+ {
+  "name": "historyPeer5NameFg",
+  "role": "white"
+ },
+ {
+  "name": "historyPeer5NameFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyPeer5UserpicBg",
+  "role": "white"
+ },
+ {
+  "name": "historyPeer6NameFg",
+  "role": "laelia"
+ },
+ {
+  "name": "historyPeer6NameFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyPeer6UserpicBg",
+  "role": "coral"
+ },
+ {
+  "name": "historyPeer7NameFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "historyPeer7NameFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyPeer7UserpicBg",
+  "role": "accent_light"
+ },
+ {
+  "name": "historyPeer8NameFg",
+  "role": "cursor"
+ },
+ {
+  "name": "historyPeer8NameFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyPeer8UserpicBg",
+  "role": "cursor"
+ },
+ {
+  "name": "historyPeerUserpicFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "historyPeer1UserpicBg2",
+  "role": "red"
+ },
+ {
+  "name": "historyPeer2UserpicBg2",
+  "role": "cobalt"
+ },
+ {
+  "name": "historyPeer3UserpicBg2",
+  "role": "cursor"
+ },
+ {
+  "name": "historyPeer4UserpicBg2",
+  "role": "accent_hover"
+ },
+ {
+  "name": "historyPeer5UserpicBg2",
+  "role": "accent_hover"
+ },
+ {
+  "name": "historyPeer6UserpicBg2",
+  "role": "red"
+ },
+ {
+  "name": "historyPeer7UserpicBg2",
+  "role": "accent_hover"
+ },
+ {
+  "name": "historyPeer8UserpicBg2",
+  "role": "cursor"
+ },
+ {
+  "name": "historyPeerSavedMessagesBg2",
+  "alias": "historyPeer4UserpicBg2"
+ },
+ {
+  "name": "historyScrollBarBg",
+  "role": "mineral"
+ },
+ {
+  "name": "historyScrollBarBgOver",
+  "role": "plum"
+ },
+ {
+  "name": "historyScrollBg",
+  "role": "plum"
+ },
+ {
+  "name": "historyScrollBgOver",
+  "role": "plum"
+ },
+ {
+  "name": "msgInBg",
+  "role": "bg3"
+ },
+ {
+  "name": "msgInBgSelected",
+  "role": "raise2"
+ },
+ {
+  "name": "msgOutBg",
+  "role": "raise2"
+ },
+ {
+  "name": "msgOutBgSelected",
+  "role": "slate"
+ },
+ {
+  "name": "msgSelectOverlay",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgStickerOverlay",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgInServiceFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgInServiceFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgOutServiceFg",
+  "role": "fg"
+ },
+ {
+  "name": "msgOutServiceFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgInShadow",
+  "role": "mineral"
+ },
+ {
+  "name": "msgInShadowSelected",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgOutShadow",
+  "role": "black"
+ },
+ {
+  "name": "msgOutShadowSelected",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgInDateFg",
+  "role": "plum"
+ },
+ {
+  "name": "msgInDateFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgOutDateFg",
+  "role": "plum"
+ },
+ {
+  "name": "msgOutDateFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgServiceFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "msgServiceBg",
+  "role": "raise1"
+ },
+ {
+  "name": "msgServiceBgSelected",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgInReplyBarColor",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgInReplyBarSelColor",
+  "role": "fg"
+ },
+ {
+  "name": "msgOutReplyBarColor",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgOutReplyBarSelColor",
+  "role": "fg"
+ },
+ {
+  "name": "msgImgReplyBarColor",
+  "alias": "msgServiceFg"
+ },
+ {
+  "name": "msgInMonoFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgOutMonoFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgInMonoFgSelected",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgOutMonoFgSelected",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgDateImgFg",
+  "role": "fg"
+ },
+ {
+  "name": "msgDateImgBg",
+  "role": "black"
+ },
+ {
+  "name": "msgDateImgBgOver",
+  "role": "black"
+ },
+ {
+  "name": "msgDateImgBgSelected",
+  "role": "accent"
+ },
+ {
+  "name": "msgFileThumbLinkInFg",
+  "alias": "lightButtonFg"
+ },
+ {
+  "name": "msgFileThumbLinkInFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgFileThumbLinkOutFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgFileThumbLinkOutFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgFileInBg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgFileInBgOver",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgFileInBgSelected",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgFileOutBg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgFileOutBgOver",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgFileOutBgSelected",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgFile1Bg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgFile1BgDark",
+  "role": "accent"
+ },
+ {
+  "name": "msgFile1BgOver",
+  "role": "accent"
+ },
+ {
+  "name": "msgFile1BgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgFile2Bg",
+  "role": "cobalt"
+ },
+ {
+  "name": "msgFile2BgDark",
+  "role": "green"
+ },
+ {
+  "name": "msgFile2BgOver",
+  "role": "green"
+ },
+ {
+  "name": "msgFile2BgSelected",
+  "role": "green"
+ },
+ {
+  "name": "msgFile3Bg",
+  "role": "red"
+ },
+ {
+  "name": "msgFile3BgDark",
+  "role": "red"
+ },
+ {
+  "name": "msgFile3BgOver",
+  "role": "red"
+ },
+ {
+  "name": "msgFile3BgSelected",
+  "role": "red"
+ },
+ {
+  "name": "msgFile4Bg",
+  "role": "cursor"
+ },
+ {
+  "name": "msgFile4BgDark",
+  "role": "yellow"
+ },
+ {
+  "name": "msgFile4BgOver",
+  "role": "yellow"
+ },
+ {
+  "name": "msgFile4BgSelected",
+  "role": "yellow"
+ },
+ {
+  "name": "historyFileInIconFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileInIconFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileInRadialFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileInRadialFgSelected",
+  "alias": "historyFileInIconFgSelected"
+ },
+ {
+  "name": "historyFileOutIconFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileOutIconFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileOutRadialFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileOutRadialFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileThumbIconFg",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileThumbIconFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyFileThumbRadialFg",
+  "alias": "historyFileThumbIconFg"
+ },
+ {
+  "name": "historyFileThumbRadialFgSelected",
+  "role": "fg"
+ },
+ {
+  "name": "historyVideoMessageProgressFg",
+  "alias": "historyFileThumbIconFg"
+ },
+ {
+  "name": "msgWaveformInActive",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgWaveformInActiveSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgWaveformInInactive",
+  "role": "slate"
+ },
+ {
+  "name": "msgWaveformInInactiveSelected",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgWaveformOutActive",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgWaveformOutActiveSelected",
+  "role": "fg"
+ },
+ {
+  "name": "msgWaveformOutInactive",
+  "role": "accent_hover"
+ },
+ {
+  "name": "msgWaveformOutInactiveSelected",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgBotKbOverBgAdd",
+  "role": "accent_light"
+ },
+ {
+  "name": "msgBotKbIconFg",
+  "alias": "msgServiceFg"
+ },
+ {
+  "name": "msgBotKbRippleBg",
+  "role": "accent_light"
+ },
+ {
+  "name": "mediaInFg",
+  "alias": "msgInDateFg"
+ },
+ {
+  "name": "mediaInFgSelected",
+  "alias": "msgInDateFgSelected"
+ },
+ {
+  "name": "mediaOutFg",
+  "alias": "msgOutDateFg"
+ },
+ {
+  "name": "mediaOutFgSelected",
+  "alias": "msgOutDateFgSelected"
+ },
+ {
+  "name": "youtubePlayIconBg",
+  "role": "red"
+ },
+ {
+  "name": "youtubePlayIconFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "videoPlayIconBg",
+  "role": "black"
+ },
+ {
+  "name": "videoPlayIconFg",
+  "role": "fg"
+ },
+ {
+  "name": "toastBg",
+  "role": "black"
+ },
+ {
+  "name": "toastFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "reportSpamBg",
+  "role": "raise2"
+ },
+ {
+  "name": "reportSpamFg",
+  "alias": "windowFg"
+ },
+ {
+  "name": "historyToDownBg",
+  "role": "raise1"
+ },
+ {
+  "name": "historyToDownBgOver",
+  "role": "raise1"
+ },
+ {
+  "name": "historyToDownBgRipple",
+  "role": "raise2"
+ },
+ {
+  "name": "historyToDownFg",
+  "role": "white"
+ },
+ {
+  "name": "historyToDownFgOver",
+  "alias": "menuIconFgOver"
+ },
+ {
+  "name": "historyToDownShadow",
+  "role": "black"
+ },
+ {
+  "name": "historyComposeAreaBg",
+  "role": "bg2"
+ },
+ {
+  "name": "historyComposeAreaFg",
+  "alias": "historyTextInFg"
+ },
+ {
+  "name": "historyComposeAreaFgService",
+  "alias": "msgInDateFg"
+ },
+ {
+  "name": "historyComposeIconFg",
+  "alias": "menuIconFg"
+ },
+ {
+  "name": "historyComposeIconFgOver",
+  "alias": "menuIconFgOver"
+ },
+ {
+  "name": "historySendIconFg",
+  "alias": "windowBgActive"
+ },
+ {
+  "name": "historySendIconFgOver",
+  "alias": "windowBgActive"
+ },
+ {
+  "name": "historyPinnedBg",
+  "role": "bg2"
+ },
+ {
+  "name": "historyReplyBg",
+  "alias": "historyComposeAreaBg"
+ },
+ {
+  "name": "historyReplyIconFg",
+  "alias": "windowBgActive"
+ },
+ {
+  "name": "historyReplyCancelFg",
+  "alias": "cancelIconFg"
+ },
+ {
+  "name": "historyReplyCancelFgOver",
+  "alias": "cancelIconFgOver"
+ },
+ {
+  "name": "historyComposeButtonBg",
+  "alias": "historyComposeAreaBg"
+ },
+ {
+  "name": "historyComposeButtonBgOver",
+  "role": "bg3"
+ },
+ {
+  "name": "historyComposeButtonBgRipple",
+  "role": "raise1"
+ },
+ {
+  "name": "overviewCheckBg",
+  "role": "black"
+ },
+ {
+  "name": "overviewCheckFg",
+  "role": "fg"
+ },
+ {
+  "name": "overviewCheckFgActive",
+  "role": "fg"
+ },
+ {
+  "name": "overviewPhotoSelectOverlay",
+  "role": "accent_hover"
+ },
+ {
+  "name": "profileStatusFgOver",
+  "role": "mineral"
+ },
+ {
+  "name": "profileVerifiedCheckBg",
+  "alias": "windowBgActive"
+ },
+ {
+  "name": "profileVerifiedCheckFg",
+  "role": "fg"
+ },
+ {
+  "name": "profileAdminStartFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "notificationsBoxMonitorFg",
+  "alias": "windowFg"
+ },
+ {
+  "name": "notificationsBoxScreenBg",
+  "alias": "dialogsBgActive"
+ },
+ {
+  "name": "notificationSampleUserpicFg",
+  "alias": "windowBgActive"
+ },
+ {
+  "name": "notificationSampleCloseFg",
+  "role": "fg"
+ },
+ {
+  "name": "notificationSampleTextFg",
+  "role": "fg"
+ },
+ {
+  "name": "notificationSampleNameFg",
+  "role": "mineral"
+ },
+ {
+  "name": "changePhoneSimcardFrom",
+  "alias": "notificationSampleTextFg"
+ },
+ {
+  "name": "changePhoneSimcardTo",
+  "alias": "notificationSampleNameFg"
+ },
+ {
+  "name": "mainMenuBg",
+  "alias": "windowBg"
+ },
+ {
+  "name": "mainMenuCoverBg",
+  "role": "bg2"
+ },
+ {
+  "name": "mainMenuCoverFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "mainMenuCloudFg",
+  "alias": "activeButtonFg"
+ },
+ {
+  "name": "mainMenuCloudBg",
+  "role": "accent"
+ },
+ {
+  "name": "mediaPlayerBg",
+  "alias": "windowBg"
+ },
+ {
+  "name": "mediaPlayerActiveFg",
+  "alias": "windowBgActive"
+ },
+ {
+  "name": "mediaPlayerInactiveFg",
+  "alias": "sliderBgInactive"
+ },
+ {
+  "name": "mediaPlayerDisabledFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "mediaviewFileBg",
+  "alias": "windowBg"
+ },
+ {
+  "name": "mediaviewFileNameFg",
+  "alias": "windowFg"
+ },
+ {
+  "name": "mediaviewFileSizeFg",
+  "alias": "windowSubTextFg"
+ },
+ {
+  "name": "mediaviewFileRedCornerFg",
+  "role": "red"
+ },
+ {
+  "name": "mediaviewFileYellowCornerFg",
+  "role": "cursor"
+ },
+ {
+  "name": "mediaviewFileGreenCornerFg",
+  "role": "cobalt"
+ },
+ {
+  "name": "mediaviewFileBlueCornerFg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "mediaviewFileExtFg",
+  "alias": "activeButtonFg"
+ },
+ {
+  "name": "mediaviewMenuBg",
+  "role": "raise2"
+ },
+ {
+  "name": "mediaviewMenuBgOver",
+  "role": "slate"
+ },
+ {
+  "name": "mediaviewMenuBgRipple",
+  "role": "plum"
+ },
+ {
+  "name": "mediaviewMenuFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "mediaviewBg",
+  "role": "bg"
+ },
+ {
+  "name": "mediaviewVideoBg",
+  "alias": "imageBg"
+ },
+ {
+  "name": "mediaviewControlBg",
+  "role": "black"
+ },
+ {
+  "name": "mediaviewControlFg",
+  "alias": "windowFgActive"
+ },
+ {
+  "name": "mediaviewCaptionBg",
+  "role": "black"
+ },
+ {
+  "name": "mediaviewCaptionFg",
+  "alias": "mediaviewControlFg"
+ },
+ {
+  "name": "mediaviewTextLinkFg",
+  "role": "accent_light"
+ },
+ {
+  "name": "mediaviewSaveMsgBg",
+  "alias": "toastBg"
+ },
+ {
+  "name": "mediaviewSaveMsgFg",
+  "alias": "toastFg"
+ },
+ {
+  "name": "mediaviewPlaybackActive",
+  "role": "fg"
+ },
+ {
+  "name": "mediaviewPlaybackInactive",
+  "role": "bg3"
+ },
+ {
+  "name": "mediaviewPlaybackActiveOver",
+  "role": "fg"
+ },
+ {
+  "name": "mediaviewPlaybackInactiveOver",
+  "role": "slate"
+ },
+ {
+  "name": "mediaviewPlaybackProgressFg",
+  "role": "fg"
+ },
+ {
+  "name": "mediaviewPlaybackIconFg",
+  "alias": "mediaviewPlaybackActive"
+ },
+ {
+  "name": "mediaviewPlaybackIconFgOver",
+  "alias": "mediaviewPlaybackActiveOver"
+ },
+ {
+  "name": "mediaviewTransparentBg",
+  "role": "fg"
+ },
+ {
+  "name": "mediaviewTransparentFg",
+  "role": "fg"
+ },
+ {
+  "name": "notificationBg",
+  "alias": "windowBg"
+ },
+ {
+  "name": "callBg",
+  "role": "bg2"
+ },
+ {
+  "name": "callNameFg",
+  "role": "fg"
+ },
+ {
+  "name": "callFingerprintBg",
+  "role": "black"
+ },
+ {
+  "name": "callStatusFg",
+  "role": "white"
+ },
+ {
+  "name": "callIconFg",
+  "role": "fg"
+ },
+ {
+  "name": "callAnswerBg",
+  "role": "accent_hover"
+ },
+ {
+  "name": "callAnswerRipple",
+  "role": "accent_hover"
+ },
+ {
+  "name": "callAnswerBgOuter",
+  "role": "accent_hover"
+ },
+ {
+  "name": "callHangupBg",
+  "role": "red"
+ },
+ {
+  "name": "callHangupRipple",
+  "role": "red"
+ },
+ {
+  "name": "callCancelBg",
+  "role": "fg"
+ },
+ {
+  "name": "callCancelFg",
+  "role": "plum"
+ },
+ {
+  "name": "callCancelRipple",
+  "role": "slate"
+ },
+ {
+  "name": "callMuteRipple",
+  "role": "fg"
+ },
+ {
+  "name": "callBarBg",
+  "role": "accent"
+ },
+ {
+  "name": "callBarMuteRipple",
+  "role": "accent_hover"
+ },
+ {
+  "name": "callBarBgMuted",
+  "role": "slate"
+ },
+ {
+  "name": "callBarUnmuteRipple",
+  "role": "accent"
+ },
+ {
+  "name": "callBarFg",
+  "alias": "dialogsNameFgActive"
+ },
+ {
+  "name": "importantTooltipBg",
+  "alias": "toastBg"
+ },
+ {
+  "name": "importantTooltipFg",
+  "alias": "toastFg"
+ },
+ {
+  "name": "importantTooltipFgLink",
+  "role": "accent_light"
+ },
+ {
+  "name": "filterInputActiveBg",
+  "role": "bg3"
+ },
+ {
+  "name": "botKbBg",
+  "role": "raise1"
+ },
+ {
+  "name": "botKbDownBg",
+  "role": "raise2"
+ },
+ {
+  "name": "emojiIconFg",
+  "role": "mineral"
+ },
+ {
+  "name": "emojiIconFgActive",
+  "role": "accent_hover"
+ },
+ {
+  "name": "overviewCheckBorder",
+  "role": "fg"
+ },
+ {
+  "name": "sideBarBg",
+  "role": "bg2"
+ },
+ {
+  "name": "sideBarBgActive",
+  "role": "raise1"
+ },
+ {
+  "name": "sideBarBgRipple",
+  "role": "bg3"
+ },
+ {
+  "name": "sideBarTextFg",
+  "role": "fg"
+ },
+ {
+  "name": "sideBarTextFgActive",
+  "role": "fg"
+ },
+ {
+  "name": "sideBarIconFg",
+  "role": "plum"
+ },
+ {
+  "name": "sideBarIconFgActive",
+  "role": "accent_light"
+ },
+ {
+  "name": "sideBarBadgeBg",
+  "role": "accent"
+ },
+ {
+  "name": "sideBarBadgeBgMuted",
+  "role": "mineral"
+ },
+ {
+  "name": "statisticsChartInactive",
+  "role": "raise2"
+ },
+ {
+  "name": "statisticsChartActive",
+  "role": "plum"
+ }
+]

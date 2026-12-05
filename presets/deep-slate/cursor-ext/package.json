@@ -1,0 +1,27 @@
+{
+	"name": "wada-deep-slate",
+	"displayName": "Wada Deep Slate",
+	"description": "Dark theme from Sanzo Wada's A Dictionary of Color Combinations",
+	"version": "1.0.0",
+	"publisher": "bogd",
+	"engines": {
+		"vscode": "^1.70.0"
+	},
+	"categories": [
+		"Themes"
+	],
+	"contributes": {
+		"themes": [
+			{
+				"label": "Wada Deep Slate",
+				"uiTheme": "vs-dark",
+				"path": "./themes/wada-deep-slate.json"
+			}
+		]
+	},
+	"__metadata": {
+		"installedTimestamp": 1796465848135,
+		"targetPlatform": "undefined",
+		"size": 9874
+	}
+}

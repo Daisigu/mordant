@@ -1,0 +1,40 @@
+# wada-c309-violet-blue: Sanzo Wada colors
+[colors.primary]
+background = "#181a28"  # Violet Blue
+foreground = "#ffefae"  # Pale Lemon Yellow
+
+[colors.cursor]
+cursor = "#ebd3a2"  # Ivory Buff
+text = "#181a28"
+
+[colors.selection]
+background = "#a7d4e4"  # Pale King's Blue
+text = "#181a28"
+
+[colors.search.matches]
+background = "#97acc8"  # Salvia Blue
+foreground = "#181a28"
+
+[colors.search.focused_match]
+background = "#96d1aa"  # Cobalt Green
+foreground = "#181a28"
+
+[colors.normal]
+black = "#34454c"  # Slate Color
+red = "#e2625e"  # Eugenia Red | A
+green = "#719470"  # Chromium Green
+yellow = "#f3a257"  # Golden Yellow
+blue = "#5a82b3"  # Olympic Blue
+magenta = "#a36aa5"  # Aconite Violet
+cyan = "#099197"  # Green Blue
+white = "#a5c8d1"  # Light Glaucous Blue
+
+[colors.bright]
+black = "#70727c"  # Deep Violet / Plumbeous
+red = "#f68c50"  # Apricot Orange
+green = "#96d1aa"  # Cobalt Green
+yellow = "#ebd3a2"  # Ivory Buff
+blue = "#a7d4e4"  # Pale King's Blue
+magenta = "#b984af"  # Lilac
+cyan = "#78cdd0"  # Calamine BLue
+white = "#ffefae"  # Pale Lemon Yellow

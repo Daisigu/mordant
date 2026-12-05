@@ -1,0 +1,146 @@
+# wada-theme
+
+One command that re-themes the desktop from a [Sanzo Wada](https://en.wikipedia.org/wiki/Sanz%C5%8D_Wada)
+palette in *[A Dictionary of Color Combinations](https://coloursmayvary.com/products/copy-of-a-dictionary-of-colour-combinations-by-sanzo-wada)*
+(348 combinations, via the [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) dataset):
+
+Alacritty, Cursor / VS Code, GNOME Shell, GTK3 / GTK4 / libadwaita, the GNOME accent colour, a capsule wallpaper, and Telegram Desktop. Chromium / Chrome pick the GTK colours up when they run in GTK mode (see [Limitations](#limitations)).
+
+![Terminal palette preview](docs/preview-deep-slate.png)
+
+| Deep Slate | C309 Violet Blue |
+| --- | --- |
+| ![Deep Slate wallpaper](docs/wallpaper-deep-slate.png) | ![C309 Violet Blue wallpaper](docs/wallpaper-c309-violet-blue.png) |
+
+## Requirements
+
+- Ubuntu 22.04+ / GNOME 46+ (developed on Ubuntu 26.04, GNOME 50). Shell recolouring expects Ubuntu's **Yaru-dark** theme at `/usr/share/gnome-shell/theme/Yaru-dark`.
+- The **user-theme** GNOME Shell extension (`user-theme@gnome-shell-extensions.gcampax.github.com`), enabled. `install.sh` turns it on if the package is already installed.
+- **Python 3.11+** (stdlib only; uses `tomllib`).
+- **Pillow** is optional: with it, wallpapers are PNG; without it they are SVG.
+- `gsettings` / `dconf`. No root required.
+
+## Install
+
+```bash
+git clone https://github.com/Daisigu/wada-theme.git
+cd wada-theme
+./install.sh
+# ./install.sh --apply deep-slate   # also apply the built-in Deep Slate preset
+```
+
+This copies the app to `~/.local/share/wada-theme/app`, links `~/.local/bin/wada-theme`, installs [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) into `~/.local/share/themes` if it is missing (GitHub release, user-local), and enables the user-theme extension when it is present. Add `~/.local/bin` to `PATH` if needed.
+
+```bash
+wada-theme --init-config    # optional: write ~/.config/wada-theme/config.toml
+```
+
+## Usage
+
+A bare `wada-theme` picks a **new random** combination (different from recent ones) and applies every enabled target.
+
+| Flag | Meaning |
+| --- | --- |
+| `--combo N` | Use combination number `N` (1–348). |
+| `--name COLOR` | Random combination that contains a colour with this name. |
+| `--seed S` | Make the random choice repeatable. |
+| `--preset NAME` | Apply a saved preset **exactly** (byte-for-byte snapshot, nothing is regenerated). |
+| `--preset` | Same, using `default_preset` from the config file. |
+| `--preview` | Print truecolor swatches and change nothing (works with `--combo` / `--preset`). |
+| `--list` | List presets, saved palettes, and all 348 combinations with swatches. |
+| `--list-targets` | Show which targets a run would apply (config + flags) and exit. |
+| `--dry-run` | Print what would change, write nothing. |
+| `--only LIST` | Apply only these targets (comma-separated). Overrides the config set. |
+| `--skip LIST` | Skip these targets (applied after `--only` and the config). |
+| `--no-open` | Write the Telegram theme but do not launch the client. |
+| `--save NAME` | Snapshot the look that is on screen now as a named preset. |
+| `--save NAME --force` | Overwrite that preset. |
+| `--init-config` | Write a commented example to `~/.config/wada-theme/config.toml`. |
+| `--init-config --force` | Overwrite an existing config file. |
+| `--revert` | Undo the last run (restores every touched file plus gsettings/dconf). |
+| `--status` | Show the current palette and recent history. |
+| `--help` / `--version` | Help / version. |
+
+Targets, in order: `alacritty`, `cursor`, `wallpaper`, `gtk`, `shell`, `accent`, `telegram`.
+
+```bash
+wada-theme --only alacritty,cursor
+wada-theme --skip telegram,wallpaper
+wada-theme --preset deep-slate --skip telegram
+wada-theme --save my-fav
+```
+
+## Configuration
+
+CLI flags always override the config file (`~/.config/wada-theme/config.toml`). `wada-theme --init-config` writes the following example (all assignments are commented; uncomment what you need):
+
+```toml
+# Targets applied by a plain `wada-theme` run:
+# enabled = ["alacritty", "cursor", "wallpaper", "gtk", "shell", "accent"]
+# disabled = ["telegram"]
+
+# Convenience toggles (same as adding the name to disabled):
+# gtk = true
+# shell = true
+
+# If set, `wada-theme --preset` with no name applies this snapshot.
+# default_preset = "deep-slate"
+
+# [telegram]
+# auto_open = true                 # false = do not launch the client (same as --no-open)
+
+# [cursor]
+# profiles = "auto"                # default profile + every named profile in storage.json
+# # profiles = ["default", "Work"]
+
+# [wallpaper]
+# dir = "~/Pictures/Wallpapers"
+# width = 3120
+# height = 2080
+```
+
+`cursor.profiles = "auto"` (the default) updates the default Cursor profile and every named profile listed in `~/.config/Cursor/User/globalStorage/storage.json`. A list such as `["default", "Work"]` limits that set.
+
+## Presets
+
+Built-in snapshots live in `presets/<name>/`. `--preset` copies those files as-is.
+
+- **`deep-slate`** — the original Wada Deep Slate look (teal accent, Deep Slate Green background).
+- **`c309-violet-blue`** — combination 309: Golden Yellow, Apricot Orange, Violet Blue, Vandar Poel's Blue.
+
+`wada-theme --save NAME` stores whatever is currently applied (Alacritty, GTK, Shell, wallpaper, accent, Cursor theme, Telegram theme) under that name in `~/.local/share/wada-theme/presets/` and, when present, `~/src/wada-theme/presets/`. Previously generated palettes also appear in `~/.local/share/wada-theme/palettes/` and can be re-applied with `--preset`.
+
+## How it works
+
+- A dark palette is derived from the combination's base hue, with contrast checks (foreground ≥ 7:1 on the background, accent usable as a fill). ANSI colours are named Wada swatches, lightened when needed.
+- **Alacritty** — writes `~/.config/alacritty/themes/wada-<slug>.toml` and switches the `import` line (live-reloads).
+- **Cursor / VS Code** — rebuilds one extension, `bogd.wada-palette` (last 20 themes, version bump), installs it into the configured profiles, and sets `workbench.colorTheme` / `workbench.preferredDarkColorTheme` in each profile's `settings.json` without touching other keys. Reload the window yourself. The same `.vsix` works in VS Code if you install it there.
+- **Wallpaper** — overlapping rounded capsules on the dark background, layout varies by seed. Saved next to your other wallpapers (the typo `Pictures/Wallpappers` is detected if that folder already exists).
+- **GTK3 / GTK4 / libadwaita** — writes `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`, sets `adw-gtk3-dark`.
+- **GNOME Shell** — a recolour of Yaru-dark plus overrides (flat calendar days until hover, transparent panel pills until hover/open), applied through the user-theme extension via `dconf`.
+- **Accent** — nearest of GNOME's named accents (blue, teal, green, yellow, orange, red, pink, purple, slate).
+- **Telegram Desktop** — a `.tdesktop-theme` zip (`colors.tdesktop-theme` with the official night-theme key list, plus a plain background in the theme's background colour) is written to `~/.local/share/wada-theme/telegram/wada-<slug>.tdesktop-theme` and opened in the detected client so you only press Apply. Detection: `telegram-desktop` / `Telegram` on `PATH`, `~/Apps/Telegram/Telegram` (official tsetup), `.desktop` `TryExec`, snap, Flatpak; otherwise `xdg-open`. Telegram's `tdata` is never touched.
+
+## Revert and backups
+
+Every apply copies the previous files to `~/.local/share/wada-theme/backups/<timestamp>/`. `wada-theme --revert` restores the last run (one step at a time). `wada-theme --preset deep-slate` returns to the original built-in look.
+
+## Limitations
+
+- Already-open GTK apps need a restart to pick up new colours. Reload the Cursor / VS Code window after a theme install. Telegram waits for you to press Apply.
+- Chromium / Chrome are not a first-class target. On Linux they can follow the GTK theme (Chrome: *Settings → Appearance → Use GTK*, or `--gtk-version=3`). Restart the browser; custom Chrome themes still override GTK.
+- Shell generation needs Ubuntu's Yaru-dark. Other distros can still use Alacritty, Cursor, GTK, wallpaper, and Telegram.
+- Icons and third-party dock extensions are left alone.
+- A few Yaru semantic colours (warning orange, success green) stay as Yaru defines them inside the generated shell CSS.
+
+## Credits and licence
+
+The colour data in `data/colors.json` comes from [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT, Matt DesLauriers), itself based on work by [Dain M. Blodorn Kim](https://github.com/dblodorn/sanzo-wada) and Sanzo Wada's *A Dictionary of Color Combinations* (Seigensha). The adw-gtk3 theme is installed from [lassekongo83/adw-gtk3](https://github.com/lassekongo83/adw-gtk3). Telegram key names follow the official Desktop night theme.
+
+This project is MIT-licensed (see [LICENSE](LICENSE)); the MIT notice for the colour dataset is included there.
+
+## Tests
+
+```bash
+python3 -m unittest discover tests
+```

@@ -1,0 +1,78 @@
+stage { color: #f5ecc2; }
+
+/* top bar */
+#panel { background-color: #0e2724; }
+#panel .panel-button { color: #f5ecc2; }
+#panel .panel-button:hover, #panel .panel-button:active, #panel .panel-button:checked { background-color: rgba(120, 205, 208, 0.18); }
+
+/* menus, quick settings, calendar */
+.popup-menu-content, .quick-settings, .datemenu-popover, .candidate-popup-content {
+  background-color: #112f2c; color: #f5ecc2; border: 1px solid #34454c; }
+.popup-menu-item:hover, .popup-menu-item:focus { background-color: #163b37; }
+.popup-menu-item:checked, .popup-menu-item:active { background-color: #34454c; }
+.quick-toggle { background-color: #163b37; color: #f5ecc2; }
+.quick-toggle:hover { background-color: #34454c; }
+.quick-toggle:checked { background-color: #099197; color: #f5ecc2; }
+.quick-toggle:checked:hover { background-color: #0aa3a9; }
+.quick-menu-toggle .quick-toggle-arrow:checked { background-color: #087f84; }
+.quick-toggle-menu { background-color: #163b37; }
+.slider { -barlevel-active-background-color: #78cdd0; -barlevel-background-color: #34454c; -slider-handle-border-color: #78cdd0; }
+.toggle-switch:checked { background-color: #099197; }
+
+/* notifications & calendar */
+.message, .events-button, .world-clocks-button, .weather-button { background-color: #163b37; color: #f5ecc2; }
+.message:hover, .events-button:hover, .world-clocks-button:hover, .weather-button:hover { background-color: #34454c; }
+.calendar-today, .calendar-today:selected { background-color: #099197; color: #f5ecc2; }
+.calendar-day-with-events { color: #fdbf68; }
+
+/* overview, dash, search, app grid */
+#overviewGroup { background-color: #0e2724; }
+.dash-background, #dash .dash-background { background-color: rgba(14, 39, 36, 0.85); }
+.search-entry { background-color: #163b37; color: #f5ecc2; border-color: #34454c; }
+.search-entry:focus { border-color: #78cdd0; }
+.app-well-app:hover .overview-icon, .grid-search-result:hover .overview-icon,
+.list-search-result:hover, .search-provider-icon:hover { background-color: rgba(120, 205, 208, 0.15); }
+.app-well-app:selected .overview-icon, .app-well-app:focus .overview-icon,
+.list-search-result:selected, .list-search-result:focus { background-color: rgba(9, 145, 151, 0.45); }
+.app-folder-dialog { background-color: #112f2c; }
+.workspace-thumbnail-indicator { border-color: #78cdd0; }
+
+/* alt-tab, OSD, dialogs */
+.switcher-list, .osd-window, .resize-popup, .modal-dialog, .end-session-dialog {
+  background-color: #112f2c; color: #f5ecc2; border: 1px solid #34454c; }
+.switcher-list .item-box:selected { background-color: #34454c; }
+.osd-window .level { -barlevel-active-background-color: #78cdd0; -barlevel-background-color: #34454c; }
+.button.default, .modal-dialog-button-box .button.default { background-color: #099197; color: #f5ecc2; }
+.button.destructive-action { background-color: #da525d; }
+
+/* lock / login */
+.unlock-dialog .login-dialog-prompt-entry, .login-dialog-prompt-entry { background-color: #163b37; color: #f5ecc2; }
+
+/* v2 extras */
+#panel .panel-button:active, #panel .panel-button:checked, #panel .panel-button:focus { background-color: rgba(52, 69, 76, 0.75); color: #f5ecc2; }
+.quick-settings .icon-button, .quick-settings-system-item .icon-button, .quick-settings .button { background-color: #1c4440; color: #f5ecc2; }
+.quick-settings .icon-button:hover { background-color: #2a524d; }
+.quick-slider .icon-button, .quick-slider .slider-bin .icon-button { background-color: #1c4440; }
+.quick-toggle-arrow, .quick-menu-toggle .quick-toggle-arrow { background-color: #1c4440; color: #f5ecc2; }
+.quick-toggle-arrow:hover { background-color: #2a524d; }
+.quick-toggle-arrow:checked, .quick-menu-toggle .quick-toggle-arrow:checked, .quick-menu-toggle:checked .quick-toggle-arrow { background-color: #087c81; color: #f5ecc2; }
+.calendar .calendar-day, .calendar .calendar-day-heading, .calendar .calendar-month-header .calendar-month-label, .calendar .calendar-month-header .pager-button { background-color: #163b37; color: #f5ecc2; }
+.calendar .calendar-day:hover, .calendar .calendar-month-header .pager-button:hover { background-color: #2a524d; }
+.calendar .calendar-weekend, .calendar .calendar-other-month { color: #97acc8; }
+.calendar .calendar-other-month { background-color: transparent; color: #70727c; }
+.calendar .calendar-today, .calendar .calendar-today:hover { background-color: #099197; color: #f5ecc2; }
+.message-list-clear-button, .message .message-header .message-close-button, .message .message-header .message-expand-button { background-color: #1c4440; color: #f5ecc2; }
+.message-list-clear-button:hover { background-color: #2a524d; }
+.message .message-icon-bin > StIcon { background-color: #1c4440; color: #78cdd0; }
+
+/* v3: calendar flat, hover only on pointer */
+.calendar .calendar-day, .calendar .calendar-day-heading, .calendar .calendar-month-header .calendar-month-label, .calendar .calendar-month-header .pager-button, .calendar .calendar-other-month { background-color: transparent; }
+.calendar .calendar-day:hover, .calendar .calendar-day:focus, .calendar .calendar-month-header .pager-button:hover, .calendar .calendar-month-header .pager-button:focus { background-color: #1c4440; }
+.calendar .calendar-day:active, .calendar .calendar-day:selected { background-color: #2a524d; }
+.calendar .calendar-today, .calendar .calendar-today:hover, .calendar .calendar-today:selected { background-color: #099197; color: #f5ecc2; }
+
+/* v4: panel pills flat until hover/open */
+#panel .panel-button, #panel .panel-button .clock, #panel .panel-button.clock-display .clock, #panel .panel-button.quick-settings { background-color: transparent; box-shadow: none; }
+#panel .panel-button:hover, #panel .panel-button.clock-display:hover .clock { background-color: rgba(120, 205, 208, 0.16); }
+#panel .panel-button:active, #panel .panel-button:checked, #panel .panel-button:focus,
+#panel .panel-button.clock-display:active .clock, #panel .panel-button.clock-display:checked .clock, #panel .panel-button.clock-display:focus .clock { background-color: rgba(120, 205, 208, 0.24); }

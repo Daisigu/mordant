@@ -1,0 +1,40 @@
+# wada-deep-slate: Sanzo Wada colors
+[colors.primary]
+background = "#112f2c"  # Deep Slate Green
+foreground = "#f5ecc2"  # Sulpher Yellow
+
+[colors.cursor]
+cursor = "#fdbf68"  # Cream Yellow
+text = "#112f2c"
+
+[colors.selection]
+background = "#97acc8"  # Salvia Blue
+text = "#112f2c"
+
+[colors.search.matches]
+background = "#a2b0ad"  # Mineral Gray
+foreground = "#112f2c"
+
+[colors.search.focused_match]
+background = "#96d1aa"  # Cobalt Green
+foreground = "#112f2c"
+
+[colors.normal]
+black = "#34454c"  # Slate Color
+red = "#da525d"  # Eugenia Red | B
+green = "#489b6e"  # Green
+yellow = "#e2b540"  # Yellow Ocher
+blue = "#5a82b3"  # Olympic Blue
+magenta = "#a36aa5"  # Aconite Violet
+cyan = "#099197"  # Green Blue
+white = "#b6bfc1"  # Neutral Gray
+
+[colors.bright]
+black = "#70727c"  # Deep Violet / Plumbeous
+red = "#f58e84"  # Coral Red
+green = "#96d1aa"  # Cobalt Green
+yellow = "#fdbf68"  # Cream Yellow
+blue = "#97acc8"  # Salvia Blue
+magenta = "#ca92a8"  # Laelia Pink
+cyan = "#78cdd0"  # Calamine BLue
+white = "#f5ecc2"  # Sulpher Yellow
