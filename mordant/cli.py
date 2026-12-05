@@ -19,7 +19,7 @@ from .config import (
 from .doctor import available_targets, doctor
 from .icons.bundle import audit_icons, log_audit
 from .migrate import migrate_legacy
-from .palette.derive import build_combos, load_colors
+from .palette.derive import apply_accent_override, build_combos, load_colors
 from .palette.model import ROLES, validate_palette
 from .paths import DESKTOP_TARGETS, HISTORY_CAP, TARGETS, VERSION, data_dir, log
 from .presets import (
@@ -29,6 +29,7 @@ from .presets import (
 from .safety import install_guards
 from .sources import SOURCES, pick_palette
 from .state import load_state, save_state
+from .telegram import palette_from_meta
 
 # ------------------------------------------------------------------ preview
 def sw(hexv, width=4):
@@ -81,6 +82,17 @@ def parse_args(argv):
     ap.add_argument("--name", metavar="COLOR", help="random combination containing a colour with this name")
     ap.add_argument("--color", metavar="HEX",
                     help="build the palette from one main colour, e.g. '#e85c0c' (or 'random')")
+    ap.add_argument("--accent", metavar="HEX",
+                    help="keep the current palette (or the one from --preset, --combo, --color or --current) "
+                         "and replace only the main accent. Hover, active, accent text, selection and links "
+                         "are re-derived; GTK, the shell, Telegram, the editor, Alacritty and icons follow. "
+                         "Lightness is nudged when the accent would be under 3:1 on the background or accent "
+                         "text under 7:1, and the change is printed")
+    ap.add_argument("--tone", type=float, metavar="N",
+                    help="soften or boost the current accent in OKLCH without changing its hue. "
+                         "N is from -100 to 100: chroma is multiplied by (100+N)/100, so -40 keeps 60%%%% "
+                         "of the chroma (calmer) and +40 boosts it. Example: %s --current --tone -40"
+                         % B.APP_NAME)
     ap.add_argument("--random-color", action="store_true", help="same as --color random")
     ap.add_argument("--source", choices=SOURCES,
                     help="palette source for a plain run: wada (default), color or mixed; overrides config")
@@ -107,6 +119,20 @@ def parse_args(argv):
     ap.add_argument("--status", action="store_true", help="show the current palette and recent history")
     ap.add_argument("--version", action="version", version="%s %s" % (B.APP_NAME, VERSION))
     return ap.parse_args(argv)
+
+
+def _explicit_palette(args):
+    """True when the user asked for a palette other than the one already applied."""
+    return bool(getattr(args, "color", None) or getattr(args, "random_color", None)
+                or args.combo is not None or args.name or getattr(args, "source", None))
+
+
+def _override_requested(args):
+    """True when --accent or a non-zero --tone should rebuild the accent family."""
+    tone = getattr(args, "tone", None)
+    if getattr(args, "accent", None):
+        return True
+    return tone is not None and float(tone) != 0
 
 
 def command_mutates(args):
@@ -157,7 +183,7 @@ def main(argv=None):
         return revert(args.dry_run)
     if args.icons_off:
         return icons_off(args.dry_run)
-    if args.save:
+    if args.save and not _override_requested(args):
         return save_preset(args.save, force=args.force)
     if args.status:
         st = load_state()
@@ -175,15 +201,24 @@ def main(argv=None):
         return 0
     st = ensure_state()
     targets = resolve_targets(args, cfg, icons_follow=icons_follow_palette())
+    override = _override_requested(args)
     if args.current and args.preset is None and (st.get("current") or {}).get("slug"):
         args.preset = st["current"]["slug"]
-        log("re-applying the current palette (%s)" % args.preset)
-    if (args.preset is None and targets == ["icons"] and not args.preview
-            and not (args.color or args.random_color or args.combo is not None or args.name or args.source)
+        log("%s the current palette (%s)" % ("adjusting" if override else "re-applying", args.preset))
+    if override and args.preset is None and not _explicit_palette(args):
+        slug = (st.get("current") or {}).get("slug")
+        if not slug:
+            sys.exit("no current palette to adjust; pass --preset, --combo or --color, or apply a theme first")
+        args.preset = slug
+        log("keeping the current palette (%s)" % args.preset)
+    if (not override and args.preset is None and targets == ["icons"] and not args.preview
+            and not _explicit_palette(args)
             and (st.get("current") or {}).get("slug")):
         args.preset = st["current"]["slug"]
         log("icons only: using the current palette (%s)" % args.preset)
-    if args.preset is not None:
+    snapshot = False
+    p = None
+    if args.preset is not None and not override:
         name = args.preset or cfg.default_preset
         if not name:
             sys.exit("no preset name given and default_preset is not set in the config file")
@@ -191,9 +226,30 @@ def main(argv=None):
         if not art:
             sys.exit("unknown preset %r (available: %s)" % (name, ", ".join(list_presets())))
         meta = json.loads((art / "preset.json").read_text())
+        snapshot = True
     else:
-        p = pick_palette(args, colors, combos, st, cfg)
+        if args.preset is not None:
+            name = args.preset or cfg.default_preset
+            if not name:
+                sys.exit("no preset name given and default_preset is not set in the config file")
+            found = find_artifact(name)
+            if not found:
+                sys.exit("unknown preset %r (available: %s)" % (name, ", ".join(list_presets())))
+            base = json.loads((found / "preset.json").read_text())
+            if "hex" not in base:
+                sys.exit("preset %r has no palette colours to adjust" % name)
+            p = palette_from_meta(base)
+        else:
+            p = pick_palette(args, colors, combos, st, cfg)
+        before = validate_palette(p) if override else []
+        if override:
+            try:
+                p = apply_accent_override(p, accent=args.accent, tone=args.tone)
+            except ValueError as e:
+                sys.exit(str(e))
         problems = validate_palette(p)
+        if override:
+            problems = [item for item in problems if item not in before]
         if problems:
             log("warning: palette has low-contrast roles: " + "; ".join(problems))
         if args.preview or args.dry_run:
@@ -202,13 +258,13 @@ def main(argv=None):
             art = data_dir() / "palettes" / p["slug"]
         meta = None
     if args.preview:
-        print_palette(meta if args.preset else meta_for_palette(p))
+        print_palette(meta if snapshot else meta_for_palette(p))
         return 0
     targets = available_targets(resolve_targets(args, cfg, icons_follow=icons_follow_palette()), args, cfg)
     if not targets:
         log("nothing to apply on this machine: run `%s doctor`" % B.APP_NAME)
         return 0
-    if args.preset is None:
+    if not snapshot:
         build_artifact(p, art)
         meta = json.loads((art / "preset.json").read_text())
     print_palette(meta, verbose=False)
@@ -217,7 +273,7 @@ def main(argv=None):
     ap.force = args.force
     ap.apply(art, targets, st)
     if not args.dry_run:
-        if args.current:
+        if args.current and not override:
             save_state(st)                        # extension counter, icons, overrides; history untouched
         elif any(t in targets for t in DESKTOP_TARGETS):
             st["current"] = history_entry(meta)
@@ -227,11 +283,15 @@ def main(argv=None):
             save_state(st)
         elif "icons" in targets:
             save_state(st)
+        if args.save:
+            rc = save_preset(args.save, force=args.force)
+            if rc:
+                return rc
         if "shell" in targets:
             ap.verify_shell()
         log("done. Running apps: GTK/terminals pick up changes on restart; reload the editor window.")
         log("Telegram: Apply in the client if a theme was opened.  undo: %s --revert" % B.APP_NAME)
         log("keep this look: %s --save NAME    original: %s --preset deep-slate" % (B.APP_NAME, B.APP_NAME))
-    elif args.preset is None:                 # only the temporary preview artifact, never a preset
+    elif not snapshot:                         # only the temporary preview artifact, never a preset
         shutil.rmtree(art, ignore_errors=True)
     return 0

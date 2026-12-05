@@ -83,6 +83,8 @@ A bare `mordant` picks a **new random** palette (different from recent ones) and
 | `--combo N` | Use combination number `N` (1–348). |
 | `--name COLOR` | Random combination that contains a colour with this name. |
 | `--color HEX` | Build the whole palette from one main colour, e.g. `--color '#e85c0c'` (also `e85c0c`, `#e50`). `--color random` picks a random one. |
+| `--accent HEX` | Keep the current palette (or `--preset` / `--combo` / `--color` / `--current`) and replace only the main accent. See [Accent and tone](#accent-and-tone). |
+| `--tone N` | Soften or boost the current accent in OKLCH without changing its hue. `N` is `-100`..`100`: chroma is multiplied by `(100+N)/100`, so `-40` keeps 60% (calmer) and `+40` boosts it. |
 | `--random-color` | Same as `--color random`. |
 | `--source wada\|color\|mixed` | Palette source for a plain run (overrides `source` in the config). |
 | `--seed S` | Make the random choice repeatable. |
@@ -108,11 +110,34 @@ Targets, in order: `alacritty`, `kitty`, `foot`, `gnome-terminal`, `cursor`, `co
 ```bash
 mordant --color '#e85c0c'             # theme everything from one orange
 mordant --preview --color '#2f6fe4'   # look first, change nothing
+mordant --preset c309-violet-blue --accent '#5182c1'
+mordant --current --tone -40          # calmer accent, same hue, same background
+mordant --preview --preset c309-violet-blue --accent '#e85c0c' --tone -40
 mordant --only alacritty,cursor
 mordant --skip telegram,wallpaper
 mordant --preset deep-slate --skip telegram
 mordant --save my-fav
 ```
+
+### Accent and tone
+
+`--color HEX` builds a new palette from one seed. `--accent HEX` keeps the palette you already have — the current one, or the one named by `--preset`, `--combo` or `--color` — and changes only the main accent. With no palette flag it uses the current theme, so `mordant --accent '#5182c1'` and `mordant --current --accent '#5182c1'` are the same once a theme has been applied.
+
+These roles are rebuilt from the new accent, in OKLCH, at the same hue. The background, foreground and ANSI colours stay:
+
+- hover and active (`accent_hover`, `accent_dark`, `accent_dark2`)
+- accent text (`accent_light`), including links
+- terminal selection and the link colour (Alacritty, kitty, foot, GNOME Terminal)
+- Telegram's active and accent keys, including its link colours
+- the GTK accent and the GNOME Shell accent
+- the editor accent (buttons and links)
+- the icon tint, when a generated icon theme is already in use (it follows the palette like any other change; `--skip icons` opts out)
+
+Contrast stays inside the existing rules. The accent is at least 3:1 on the background and the foreground text stays readable on it (3:1). Accent text is at least 7:1 on the background. Body text is left alone, so it stays at 7:1 on the background. If the hex you pass is too light or too dark, mordant nudges its lightness and prints a line like `adjusted accent #fff6e8 -> #8f877a (lightness): accent/bg 16.10:1 -> 4.86:1, fg/accent 1.08:1 -> 3.08:1`.
+
+`--tone N` scales the current accent's OKLCH chroma by `(100+N)/100` and does not change the hue. `N` is a number from `-100` to `100`. `0` leaves the chroma alone, `-40` keeps 60% of it (a calmer version of the same accent), `+40` boosts it to 140% (clipped into sRGB) and `-100` removes the chroma. `mordant --current --tone -40` softens whatever is applied now. Lightness moves only when the result would break the contrast rules above, and that move is printed too.
+
+`--accent` and `--tone` can be combined (`--accent` sets the colour, then `--tone` scales its chroma). Both accept `--only` / `--skip`, `--dry-run`, `--preview` and `--save NAME`. The result is stored as its own palette and history entry, so `mordant --current` reapplies it and `mordant --revert` goes back to the previous one.
 
 ## Configuration reference
 
