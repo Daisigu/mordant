@@ -418,6 +418,159 @@ def too_similar(p, history):
     return None
 
 
+# ------------------------------------------------- seed-colour generator
+# One main colour -> a full dark palette, built from OKLCH tonal ramps
+# (OKLab, Bjorn Ottosson; the same idea as Material You's HCT tones).
+def _gamma(x):
+    x = max(0.0, min(1.0, x))
+    return 12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055
+
+
+def oklab(h):
+    r, g, b = (_lin(c) for c in hex2rgb(h))
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def oklch(h):
+    L, a, b = oklab(h)
+    return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+
+def _oklab_rgb(L, a, b):
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def from_oklch(L, C, h):
+    """OKLCH -> hex; chroma is reduced until the colour fits in sRGB."""
+    L = max(0.0, min(1.0, L))
+    hr = math.radians(h)
+
+    def inside(c):
+        return all(-1e-4 <= v <= 1 + 1e-4 for v in _oklab_rgb(L, c * math.cos(hr), c * math.sin(hr)))
+    if not inside(0.0):                       # lightness itself clips: only near 0/1
+        C = 0.0
+    elif not inside(C):
+        lo, hi = 0.0, C
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if inside(mid) else (lo, mid)
+        C = lo
+    rgb = _oklab_rgb(L, C * math.cos(hr), C * math.sin(hr))
+    return rgb2hex(tuple(_gamma(v) * 255 for v in rgb))
+
+
+def normalize_hex(s):
+    """'#e85c0c' | 'e85c0c' | '#e50' -> '#e85c0c'; ValueError otherwise."""
+    t = str(s).strip().lstrip("#").lower()
+    if len(t) == 3:
+        t = "".join(ch * 2 for ch in t)
+    if not re.fullmatch(r"[0-9a-f]{6}", t):
+        raise ValueError("not a hex colour: %r (use e.g. '#e85c0c')" % s)
+    return "#" + t
+
+
+def _hue_diff(a, b):
+    """Signed shortest rotation from a to b, degrees."""
+    return (b - a + 180) % 360 - 180
+
+
+# ANSI families: (normal role, bright role, fixed OKLCH hue)
+_ANSI = (("red", "coral", 27), ("green", "cobalt", 142), ("yellow", "cursor", 100),
+         ("blue", "salvia", 258), ("magenta", "laelia", 330), ("cyan", "calamine", 195))
+
+
+def _fit(h, c, l0, ok, step=0.01, span=0.3):
+    """Nudge OKLCH lightness from l0 (alternating up/down) until ok(hex) holds."""
+    best = from_oklch(l0, c, h)
+    for i in range(int(span / step) + 1):
+        for sgn in ((1,) if i == 0 else (1, -1)):
+            hx_ = from_oklch(l0 + sgn * i * step, c, h)
+            if ok(hx_):
+                return hx_
+    return best
+
+
+def derive_color_palette(seed_hex, allc=None):
+    """Full dark desktop palette from one main colour.  Deterministic: same
+    seed colour -> same palette (and the same wallpaper layout)."""
+    seed = normalize_hex(seed_hex)
+    sL, sC, sh = oklch(seed)
+    neutral = sC < 0.012
+    if neutral:
+        sh = 250.0
+    tint = 0.012 if neutral else max(0.018, min(0.05, sC * 0.30))
+    hx, names = {}, {}
+
+    # surfaces: the seed hue at low chroma, one lightness ramp
+    for role, L, k in (("bg0", .20, 1.0), ("bg2", .23, 1.0), ("bg", .26, 1.0), ("bg3", .30, 1.0),
+                       ("raise1", .34, .95), ("raise2", .41, .85), ("slate", .43, 1.1)):
+        hx[role] = from_oklch(L, tint * k, sh)
+    bg, bg3 = hx["bg"], hx["bg3"]
+    # text: near-neutral, tinted towards a warm cream (hue 85) halfway from the seed hue
+    fh = (sh + 0.5 * _hue_diff(sh, 85.0)) % 360
+    ft = 0.01 if neutral else 0.04
+    hx["fg"] = _fit(fh, ft, 0.95, lambda c: contrast(c, bg3) >= 8, span=0.1)
+    hx["fg2"] = _fit(fh, ft * 0.8, 0.88, lambda c: contrast(c, bg3) >= 7, span=0.1)
+    hx["white"] = _fit(sh, tint * 0.6, 0.84, lambda c: contrast(c, bg) >= 8, span=0.1)
+    hx["mineral"] = _fit(sh, tint * 0.7, 0.76, lambda c: contrast(c, bg) >= 6, span=0.1)
+    hx["plum"] = _fit(sh, tint * 0.9, 0.58, lambda c: contrast(c, bg) >= 3.4, span=0.1)
+
+    # accent: seed hue/chroma; lightness slid into the window where it reads
+    # on bg (>=3) and carries fg on top of it (>=3)
+    ac = 0.03 if neutral else max(0.10, min(0.19, sC))
+    fg = hx["fg"]
+    acc = _fit(sh, ac, max(0.54, min(0.62, sL)),
+               lambda c: contrast(c, bg) >= 3.2 and contrast(fg, c) >= 3.2, span=0.12)
+    aL = oklch(acc)[0]
+    hx["accent"] = acc
+    hx["accent_light"] = _fit(sh, ac * 0.75, max(0.74, aL + 0.16), lambda c: contrast(c, bg) >= 6.5, span=0.12)
+    hx["accent_hover"] = from_oklch(aL + 0.04, ac, sh)
+    hx["accent_dark"] = from_oklch(aL - 0.04, ac, sh)
+    hx["accent_dark2"] = from_oklch(aL - 0.07, ac, sh)
+    # secondary / tertiary accents: the accent rotated around the hue wheel
+    for role, rot in (("secondary", -35), ("tertiary", 65)):
+        hx[role] = _fit((sh + rot) % 360, ac * 0.85, aL,
+                        lambda c: contrast(c, bg) >= 3.2 and contrast(fg, c) >= 3.2, span=0.12)
+
+    # 16 ANSI colours: fixed hues pulled up to 14 degrees toward the seed hue
+    cn = 0.09 + 0.07 * min(1.0, sC / 0.15)
+    for nr, br, base_h in _ANSI:
+        shift = 0.0 if neutral else max(-14.0, min(14.0, _hue_diff(base_h, sh) * 0.25))
+        hh = (base_h + shift) % 360
+        hx[nr] = _fit(hh, cn, 0.66, lambda c: contrast(c, bg) >= 3.6, span=0.15)
+        nl = oklch(hx[nr])[0]
+        hx[br] = _fit(hh, cn * 0.7, max(0.83, nl + 0.14),
+                      lambda c: contrast(c, bg) >= 5.5 and oklch(c)[0] >= nl + 0.06, span=0.12)
+
+    if allc:                         # readable names: nearest Wada colour
+        def near(hexv):
+            return "~ " + min(allc, key=lambda c: delta_e(hexv, c["hex"]))["name"]
+        for r in hx:
+            names[r] = near(hx[r])
+        names["bg"] = names["bg"] + " (seed hue)"
+    code = seed[1:]
+    seed_name = near(seed)[2:] if allc else seed
+    slug = "color-" + code
+    return {"slug": slug, "label": "Wada Color %s" % code.upper(),
+            "shell_dir": "Wada-Color-%s" % code.upper(),
+            "combo": None, "combo_names": ["seed %s" % seed, "nearest Wada: " + seed_name],
+            "seed": int(code, 16), "hex": hx, "names": names, "source": "color", "seed_hex": seed}
+
+
+def random_seed_color(rng):
+    return from_oklch(rng.uniform(0.45, 0.72), rng.uniform(0.08, 0.20), rng.uniform(0, 360))
+
+
 # ------------------------------------------------------------- recolouring
 # Deep Slate reference hex -> role.  Templates in templates/ carry the
 # reference colours; recolor() swaps them for the target palette.
@@ -759,6 +912,13 @@ EXAMPLE_CONFIG = """# wada-theme configuration
 # gtk = true
 # shell = true
 
+# Where a plain `wada-theme` run gets its palette:
+#   "wada"  - a random Sanzo Wada combination (default)
+#   "color" - an algorithmic palette from a random main colour
+#   "mixed" - either, coin flip per run
+# --color HEX / --combo / --name always pin the source themselves.
+# source = "wada"
+
 # If set, `wada-theme --preset` with no name applies this snapshot.
 # default_preset = "deep-slate"
 
@@ -783,6 +943,7 @@ class Config:
         self.gtk = True
         self.shell = True
         self.default_preset = None
+        self.source = "wada"
         self.telegram_auto_open = True
         self.cursor_profiles = "auto"
         self.wallpaper_dir = None
@@ -834,6 +995,10 @@ def load_config(path=None):
             cfg.gtk = bool(data["gtk"])
         if "shell" in data:
             cfg.shell = bool(data["shell"])
+        if "source" in data:
+            if data["source"] not in SOURCES:
+                raise SystemExit("%s: source must be one of %s" % (p, ", ".join(SOURCES)))
+            cfg.source = data["source"]
         if data.get("default_preset"):
             cfg.default_preset = str(data["default_preset"])
         tg = data.get("telegram") or {}
@@ -931,6 +1096,7 @@ def format_target_status(args, cfg):
     if cfg.default_preset:
         lines.append("default preset: " + cfg.default_preset)
     auto = cfg.telegram_auto_open and not getattr(args, "no_open", False)
+    lines.append("palette source: %s" % (getattr(args, "source", None) or cfg.source))
     lines.append("telegram auto-open: %s" % ("yes" if auto else "no"))
     lines.append("cursor profiles: %s" % (cfg.cursor_profiles if cfg.cursor_profiles != "auto" else "auto"))
     if err:
@@ -1323,7 +1489,7 @@ def print_palette(meta, verbose=True):
     log("%s%s: %s" % (meta["label"], "" if combo is None else "  (combination #%d)" % combo,
                       ", ".join(meta.get("combo_names", []))))
     if verbose:
-        for r in ROLES:
+        for r in list(ROLES) + [x for x in ("secondary", "tertiary") if x in h]:
             if r in h:
                 c = contrast(h[r], h["bg"])
                 log("  %s %-13s %s  %-26s %5.2f:1" % (sw(h[r], 6), r, h[r], names.get(r, ""), c))
@@ -1339,35 +1505,94 @@ def meta_for_palette(p):
 
 
 # --------------------------------------------------------------- selection
-def pick_palette(args, colors, combos, st):
-    if args.combo is not None:
-        if args.combo not in combos:
-            sys.exit("no such combination: %s (1..%d)" % (args.combo, max(combos)))
-        seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1 << 31)
-        return derive_palette(args.combo, combos[args.combo], colors, seed)
-    rng = random.Random(args.seed) if args.seed is not None else random.SystemRandom()
-    nums = list(combos)
-    if args.name:
-        q = args.name.lower()
-        nums = [n for n in nums if any(q in c["name"].lower() for c in combos[n])]
-        if not nums:
-            sys.exit("no combination has a colour matching %r" % args.name)
-    seen = set(st.get("seen", []))
-    fresh = [n for n in nums if n not in seen] or nums
-    rng.shuffle(fresh)
-    fallback = None
-    for n in fresh[:600]:
-        p = derive_palette(n, combos[n], colors, rng.randrange(1 << 31))
-        if validate_palette(p):
-            continue
-        if too_similar(p, st.get("history", [])):
-            fallback = fallback or p
-            continue
-        return p
-    if fallback:
-        return fallback
-    sys.exit("could not derive a valid palette")
+class WadaSource:
+    """Sanzo Wada combinations (348)."""
+    name = "wada"
 
+    def __init__(self, colors, combos):
+        self.colors, self.combos = colors, combos
+
+    def pick(self, args, st, rng):
+        combos, colors = self.combos, self.colors
+        if args.combo is not None:
+            if args.combo not in combos:
+                sys.exit("no such combination: %s (1..%d)" % (args.combo, max(combos)))
+            return derive_palette(args.combo, combos[args.combo], colors, rng.randrange(1 << 31))
+        nums = list(combos)
+        if args.name:
+            q = args.name.lower()
+            nums = [n for n in nums if any(q in c["name"].lower() for c in combos[n])]
+            if not nums:
+                sys.exit("no combination has a colour matching %r" % args.name)
+        seen = set(st.get("seen", []))
+        fresh = [n for n in nums if n not in seen] or nums
+        rng.shuffle(fresh)
+        fallback = None
+        for n in fresh[:600]:
+            p = derive_palette(n, combos[n], colors, rng.randrange(1 << 31))
+            if validate_palette(p):
+                continue
+            if too_similar(p, st.get("history", [])):
+                fallback = fallback or p
+                continue
+            return p
+        if fallback:
+            return fallback
+        sys.exit("could not derive a valid palette")
+
+
+class ColorSource:
+    """One main colour (--color HEX, or random) -> algorithmic palette."""
+    name = "color"
+
+    def __init__(self, colors):
+        self.colors = colors
+
+    def pick(self, args, st, rng):
+        want = getattr(args, "color", None)
+        if want and str(want).lower() != "random":
+            try:
+                return derive_color_palette(want, self.colors)
+            except ValueError as e:
+                sys.exit(str(e))
+        fallback = None
+        for _ in range(400):
+            p = derive_color_palette(random_seed_color(rng), self.colors)
+            if validate_palette(p):
+                continue
+            if too_similar(p, st.get("history", [])):
+                fallback = fallback or p
+                continue
+            return p
+        if fallback:
+            return fallback
+        sys.exit("could not derive a valid palette")
+
+
+SOURCES = ("wada", "color", "mixed")
+
+
+def choose_source(args, cfg, rng):
+    """'wada' or 'color'.  --color/--random-color and --combo/--name pin the
+    source; otherwise --source, then config.source, then wada."""
+    if getattr(args, "color", None):
+        return "color"
+    if args.combo is not None or args.name:
+        return "wada"
+    src = getattr(args, "source", None) or (cfg.source if cfg else "wada") or "wada"
+    if src == "mixed":
+        return rng.choice(["wada", "color"])
+    return src
+
+
+def pick_palette(args, colors, combos, st, cfg=None):
+    if getattr(args, "random_color", False) and not getattr(args, "color", None):
+        args.color = "random"
+    rng = random.Random(args.seed) if args.seed is not None else random.SystemRandom()
+    src = choose_source(args, cfg or get_config(), rng)
+    if src == "color":
+        return ColorSource(colors).pick(args, st, rng)
+    return WadaSource(colors, combos).pick(args, st, rng)
 
 
 # ----------------------------------------------------------- telegram theme
@@ -1718,10 +1943,15 @@ def parse_args(argv):
         prog="wada-theme",
         description="Pick a Sanzo Wada colour combination and re-theme Alacritty, Cursor, wallpaper, "
                     "GTK3/GTK4, GNOME Shell, the accent colour and Telegram Desktop. "
-                    "No arguments = a new random palette.",
+                    "No arguments = a new random palette (source: Wada by default, see --source/--color).",
         epilog="Backups of every touched file: %s/backups/<timestamp>/ (undo with --revert)." % "~/.local/share/wada-theme")
     ap.add_argument("--combo", type=int, metavar="N", help="use combination number N (1-348)")
     ap.add_argument("--name", metavar="COLOR", help="random combination containing a colour with this name")
+    ap.add_argument("--color", metavar="HEX",
+                    help="build the palette from one main colour, e.g. '#e85c0c' (or 'random')")
+    ap.add_argument("--random-color", action="store_true", help="same as --color random")
+    ap.add_argument("--source", choices=SOURCES,
+                    help="palette source for a plain run: wada (default), color or mixed; overrides config")
     ap.add_argument("--seed", type=int, help="seed for random choices (repeatable result)")
     ap.add_argument("--preset", nargs="?", const="", metavar="NAME",
                     help="apply a saved preset exactly (e.g. deep-slate). "
@@ -1785,7 +2015,7 @@ def main(argv=None):
             sys.exit("unknown preset %r (available: %s)" % (name, ", ".join(list_presets())))
         meta = json.loads((art / "preset.json").read_text())
     else:
-        p = pick_palette(args, colors, combos, st)
+        p = pick_palette(args, colors, combos, st, cfg)
         problems = validate_palette(p)
         if problems:
             log("warning: palette has low-contrast roles: " + "; ".join(problems))

@@ -8,9 +8,9 @@ Alacritty, Cursor / VS Code, GNOME Shell, GTK3 / GTK4 / libadwaita, the GNOME ac
 
 ![Terminal palette preview](docs/preview-deep-slate.png)
 
-| Deep Slate | C309 Violet Blue |
-| --- | --- |
-| ![Deep Slate wallpaper](docs/wallpaper-deep-slate.png) | ![C309 Violet Blue wallpaper](docs/wallpaper-c309-violet-blue.png) |
+| Deep Slate | C309 Violet Blue | `--color '#e85c0c'` |
+| --- | --- | --- |
+| ![Deep Slate wallpaper](docs/wallpaper-deep-slate.png) | ![C309 Violet Blue wallpaper](docs/wallpaper-c309-violet-blue.png) | ![Seed colour e85c0c wallpaper](docs/wallpaper-color-e85c0c.png) |
 
 ## Requirements
 
@@ -37,16 +37,19 @@ wada-theme --init-config    # optional: write ~/.config/wada-theme/config.toml
 
 ## Usage
 
-A bare `wada-theme` picks a **new random** combination (different from recent ones) and applies every enabled target.
+A bare `wada-theme` picks a **new random** palette (different from recent ones) and applies every enabled target. The palette comes from a *source*: a random Wada combination (default), or an algorithmic palette built from one main colour. See [Palette sources](#palette-sources).
 
 | Flag | Meaning |
 | --- | --- |
 | `--combo N` | Use combination number `N` (1–348). |
 | `--name COLOR` | Random combination that contains a colour with this name. |
+| `--color HEX` | Build the whole palette from one main colour, e.g. `--color '#e85c0c'` (also `e85c0c`, `#e50`). `--color random` picks a random one. |
+| `--random-color` | Same as `--color random`. |
+| `--source wada\|color\|mixed` | Palette source for a plain run (overrides `source` in the config). |
 | `--seed S` | Make the random choice repeatable. |
 | `--preset NAME` | Apply a saved preset **exactly** (byte-for-byte snapshot, nothing is regenerated). |
 | `--preset` | Same, using `default_preset` from the config file. |
-| `--preview` | Print truecolor swatches and change nothing (works with `--combo` / `--preset`). |
+| `--preview` | Print truecolor swatches and change nothing (works with `--combo` / `--color` / `--preset`). |
 | `--list` | List presets, saved palettes, and all 348 combinations with swatches. |
 | `--list-targets` | Show which targets a run would apply (config + flags) and exit. |
 | `--dry-run` | Print what would change, write nothing. |
@@ -64,6 +67,9 @@ A bare `wada-theme` picks a **new random** combination (different from recent on
 Targets, in order: `alacritty`, `cursor`, `wallpaper`, `gtk`, `shell`, `accent`, `telegram`.
 
 ```bash
+wada-theme --color '#e85c0c'             # theme everything from one orange
+wada-theme --preview --color '#2f6fe4'   # look first, change nothing
+wada-theme --random-color --skip telegram
 wada-theme --only alacritty,cursor
 wada-theme --skip telegram,wallpaper
 wada-theme --preset deep-slate --skip telegram
@@ -83,6 +89,11 @@ CLI flags always override the config file (`~/.config/wada-theme/config.toml`). 
 # gtk = true
 # shell = true
 
+# Where a plain `wada-theme` run gets its palette:
+#   "wada" (default) | "color" (random main colour) | "mixed" (coin flip per run)
+# --color / --combo / --name always pin the source themselves.
+# source = "wada"
+
 # If set, `wada-theme --preset` with no name applies this snapshot.
 # default_preset = "deep-slate"
 
@@ -101,6 +112,29 @@ CLI flags always override the config file (`~/.config/wada-theme/config.toml`). 
 
 `cursor.profiles = "auto"` (the default) updates the default Cursor profile and every named profile listed in `~/.config/Cursor/User/globalStorage/storage.json`. A list such as `["default", "Work"]` limits that set.
 
+## Palette sources
+
+| Source | What it does |
+| --- | --- |
+| `wada` | Picks one of the 348 Sanzo Wada combinations and derives a dark desktop palette from it. Default. |
+| `color` | Builds the palette from **one main colour** with an OKLCH tonal algorithm (below). `--color HEX` is deterministic: the same colour always gives the same palette and wallpaper. `--color random` / `--random-color` chooses a random seed that is not close to the recent history. |
+| `mixed` | Coin flip between the two on every plain run. |
+
+Precedence: `--color` / `--random-color`, then `--combo` / `--name` (Wada), then `--source`, then `source` in the config, then `wada`. Colour palettes are named `color-<hex>` (e.g. `color-e85c0c`), appear in `--status`, `--list` and history, and can be saved with `--save` or re-applied with `--preset color-e85c0c`. Previews name each swatch after the nearest Wada colour (`~ Fawn`) for readability.
+
+### The seed-colour algorithm
+
+All maths is stdlib-only OKLab / OKLCH (Björn Ottosson's matrices; chroma is reduced until a colour fits sRGB, lightness and hue are kept), the same idea as Material You's tonal palettes.
+
+1. **Surfaces** (`bg0 … raise2`, `slate`): the seed hue at low chroma (30 % of the seed's, clamped to 0.018–0.05) on a fixed lightness ramp, L 0.20 – 0.43.
+2. **Text**: `fg` is near-neutral at L ≈ 0.95 with a tint halfway between the seed hue and warm cream; `fg2`, `white`, `mineral`, `plum` step down the ramp.
+3. **Accent**: seed hue and chroma (clamped to 0.10–0.19); lightness slides within the window where it reads on `bg` (≥ 3:1) and carries `fg` on top of it (≥ 3:1). `accent_light` is the readable variant (≥ 6.5:1), plus hover and dark shades for fills.
+4. **Secondary / tertiary accents**: the accent rotated −35° and +65° around the hue wheel, at the same lightness.
+5. **16 ANSI colours**: fixed hues (red 27°, green 142°, yellow 100°, cyan 195°, blue 258°, magenta 330°), each pulled up to 14° toward the seed hue and given chroma scaled by the seed's. Normals need ≥ 3.6:1 on `bg`, brights ≥ 5.5:1; lightness is nudged until they pass.
+6. **Checks**: the same validation as the Wada generator (`fg` ≥ 7:1, accent as a fill, ANSI readable). The test suite runs it on 500 seeds, including black, white, grey and fully saturated ones.
+
+The capsule wallpaper is unchanged; it takes its gradient from the generated ANSI and accent colours.
+
 ## Presets
 
 Built-in snapshots live in `presets/<name>/`. `--preset` copies those files as-is.
@@ -112,7 +146,7 @@ Built-in snapshots live in `presets/<name>/`. `--preset` copies those files as-i
 
 ## How it works
 
-- A dark palette is derived from the combination's base hue, with contrast checks (foreground ≥ 7:1 on the background, accent usable as a fill). ANSI colours are named Wada swatches, lightened when needed.
+- Wada source: a dark palette is derived from the combination's base hue, with contrast checks (foreground ≥ 7:1 on the background, accent usable as a fill). ANSI colours are named Wada swatches, lightened when needed.
 - **Alacritty** — writes `~/.config/alacritty/themes/wada-<slug>.toml` and switches the `import` line (live-reloads).
 - **Cursor / VS Code** — rebuilds one extension, `bogd.wada-palette` (last 20 themes, version bump), installs it into the configured profiles, and sets `workbench.colorTheme` / `workbench.preferredDarkColorTheme` in each profile's `settings.json` without touching other keys. Reload the window yourself. The same `.vsix` works in VS Code if you install it there.
 - **Wallpaper** — overlapping rounded capsules on the dark background, layout varies by seed. Saved next to your other wallpapers (the typo `Pictures/Wallpappers` is detected if that folder already exists).
