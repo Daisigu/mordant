@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Telegram message-bubble shadows (`msgInShadow`, `msgOutShadow`, their Selected variants, and any other `msg*Shadow` key) use the chat background instead of the bubble colour. The strip stays hidden, and grouped bubbles keep a gap.
+
 ## 1.0.0
 
 First release. mordant is the renamed successor of wada-theme: one palette, from a Sanzo Wada combination or an OKLCH seed, applied across the GNOME desktop.

@@ -238,7 +238,7 @@ Built-in snapshots ship read-only under the install tree's `presets/<name>/`. `-
 - **GTK3 / GTK4 / libadwaita** — `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `adw-gtk3-dark` when installed.
 - **GNOME Shell** — the base theme (Yaru-dark dir or the gresource) recoloured plus overrides (greys by lightness, accent/state colours by nearest palette role), installed under the user themes dir and activated through the user-theme extension. Always rebuilt on apply from the live base when the palette has colours.
 - **Accent** — nearest of GNOME's named accents (GNOME 47+).
-- **Telegram Desktop** — a `.tdesktop-theme` (official night-theme keys, plain background, message-bubble shadows matched to the bubbles) written to `$XDG_DATA_HOME/mordant/telegram/mordant-<slug>.tdesktop-theme` and opened in the client so you only press Apply. If no Telegram binary is found, the file is handed to `xdg-open`. `tdata` is never touched.
+- **Telegram Desktop** — a `.tdesktop-theme` (official night-theme keys, plain background) written to `$XDG_DATA_HOME/mordant/telegram/mordant-<slug>.tdesktop-theme` and opened in the client so you only press Apply. The strip under each bubble uses the chat background, so it stays hidden and grouped bubbles keep a gap. If no Telegram binary is found, the file is handed to `xdg-open`. `tdata` is never touched.
 
 ## Revert, backups, uninstall
 
