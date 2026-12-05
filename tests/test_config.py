@@ -17,8 +17,18 @@ class ResolveTargets(unittest.TestCase):
     def setUp(self):
         self.cfg = w.Config()
 
-    def test_defaults_are_all_targets(self):
-        self.assertEqual(w.resolve_targets(_args(), self.cfg), list(w.TARGETS))
+    def test_defaults_are_all_non_opt_in_targets(self):
+        self.assertEqual(w.resolve_targets(_args(), self.cfg),
+                         [t for t in w.TARGETS if t not in w.OPT_IN_TARGETS])
+
+    def test_icons_are_opt_in(self):
+        self.assertNotIn("icons", w.resolve_targets(_args(), self.cfg))
+        self.assertIn("icons", w.resolve_targets(_args(icons=True), self.cfg))
+        self.assertEqual(w.resolve_targets(_args(only="icons"), self.cfg), ["icons"])
+        self.cfg.icons_enabled = True
+        self.assertIn("icons", w.resolve_targets(_args(), self.cfg))
+        self.assertNotIn("icons", w.resolve_targets(_args(skip="icons"), self.cfg))
+        self.assertNotIn("icons", w.resolve_targets(_args(only="gtk"), self.cfg))
 
     def test_only(self):
         self.assertEqual(w.resolve_targets(_args(only="telegram,wallpaper"), self.cfg),
@@ -26,7 +36,7 @@ class ResolveTargets(unittest.TestCase):
 
     def test_skip(self):
         self.assertEqual(w.resolve_targets(_args(skip="telegram,wallpaper"), self.cfg),
-                         [t for t in w.TARGETS if t not in ("telegram", "wallpaper")])
+                         [t for t in w.TARGETS if t not in ("telegram", "wallpaper", "icons")])
 
     def test_only_then_skip(self):
         self.assertEqual(w.resolve_targets(_args(only="gtk,shell,accent", skip="shell"), self.cfg),
@@ -185,7 +195,7 @@ class CliHooks(unittest.TestCase):
         self.assertEqual(rc, 0)
         for t in w.TARGETS:
             self.assertIn(t, out)
-            self.assertRegex(out, r"%s\s+on" % t)
+            self.assertRegex(out, r"%s\s+%s" % (t, "off" if t in w.OPT_IN_TARGETS else "on"))
         # disable telegram in config
         cfgp.write_text("disabled = [\"telegram\"]\n[telegram]\nauto_open = false\n")
         w._CONFIG = None

@@ -24,7 +24,8 @@ from pathlib import Path
 VERSION = "1.0"
 COLORS_URL = ("https://raw.githubusercontent.com/mattdesl/"
               "dictionary-of-colour-combinations/master/colors.json")
-TARGETS = ["alacritty", "cursor", "wallpaper", "gtk", "shell", "accent", "telegram"]
+TARGETS = ["alacritty", "cursor", "wallpaper", "gtk", "shell", "accent", "icons", "telegram"]
+OPT_IN_TARGETS = ("icons",)      # not part of a plain run: --icons, --only icons, [icons] enabled = true
 DESKTOP_TARGETS = ["alacritty", "cursor", "wallpaper", "gtk", "shell", "accent"]
 SCRIPT_DIR = Path(__file__).resolve().parent
 YARU_DIR = Path("/usr/share/gnome-shell/theme/Yaru-dark")
@@ -922,6 +923,10 @@ EXAMPLE_CONFIG = """# wada-theme configuration
 # If set, `wada-theme --preset` with no name applies this snapshot.
 # default_preset = "deep-slate"
 
+# [icons]                          # opt-in: recolour the icon theme to the palette
+# enabled = false                  # true = plain runs include the icons target (or use --icons)
+# base = "auto"                    # theme to recolour: "auto" = the one in use, or e.g. "Papirus-Dark"
+
 # [telegram]
 # auto_open = true                 # false = do not launch the client (same as --no-open)
 
@@ -944,6 +949,8 @@ class Config:
         self.shell = True
         self.default_preset = None
         self.source = "wada"
+        self.icons_enabled = False
+        self.icons_base = None
         self.telegram_auto_open = True
         self.cursor_profiles = "auto"
         self.wallpaper_dir = None
@@ -1001,6 +1008,11 @@ def load_config(path=None):
             cfg.source = data["source"]
         if data.get("default_preset"):
             cfg.default_preset = str(data["default_preset"])
+        ic = data.get("icons") or {}
+        if "enabled" in ic:
+            cfg.icons_enabled = bool(ic["enabled"])
+        if ic.get("base") and str(ic["base"]).lower() != "auto":
+            cfg.icons_base = str(ic["base"])
         tg = data.get("telegram") or {}
         if "auto_open" in tg:
             cfg.telegram_auto_open = bool(tg["auto_open"])
@@ -1065,12 +1077,16 @@ def resolve_targets(args, cfg=None):
         if not cfg.shell:
             skip.append("shell")
     else:
-        chosen = list(TARGETS)
+        chosen = [t for t in TARGETS if t not in OPT_IN_TARGETS or cfg.icons_enabled]
         skip = list(cfg.disabled)
         if not cfg.gtk:
             skip.append("gtk")
         if not cfg.shell:
             skip.append("shell")
+    if getattr(args, "icons", False) and "icons" not in chosen:
+        chosen.append("icons")
+    if cfg.icons_enabled and not getattr(args, "only", None) and "icons" not in chosen:
+        chosen.append("icons")
     if getattr(args, "skip", None):
         skip.extend(parse_target_list(args.skip))
     bad = [t for t in chosen + skip if t not in TARGETS]
@@ -1092,10 +1108,12 @@ def format_target_status(args, cfg):
         active, err = [], str(e)
     lines = ["targets (config + flags):"]
     for t in TARGETS:
-        lines.append("  %-10s  %s" % (t, "on" if t in active else "off"))
+        lines.append("  %-10s  %s%s" % (t, "on" if t in active else "off",
+                                       "   (opt-in: --icons / --only icons / [icons] enabled)" if t in OPT_IN_TARGETS else ""))
     if cfg.default_preset:
         lines.append("default preset: " + cfg.default_preset)
     auto = cfg.telegram_auto_open and not getattr(args, "no_open", False)
+    lines.append("icons base: %s" % (cfg.icons_base or "auto (the icon theme in use)"))
     lines.append("palette source: %s" % (getattr(args, "source", None) or cfg.source))
     lines.append("telegram auto-open: %s" % ("yes" if auto else "no"))
     lines.append("cursor profiles: %s" % (cfg.cursor_profiles if cfg.cursor_profiles != "auto" else "auto"))
@@ -1223,6 +1241,7 @@ class Applier:
         self.targets = []
         self.t0 = datetime.datetime.now()
         self.no_open = False
+        self.st = {}
 
     # --- primitives
     READONLY = {("gsettings", "get"), ("dconf", "read"), ("gnome-extensions", "list"),
@@ -1379,6 +1398,38 @@ class Applier:
     def accent(self, art, meta):
         self.gset("org.gnome.desktop.interface", "accent-color", "'%s'" % meta["accent"])
 
+    def icons(self, art, meta):
+        cfg, st = get_config(), self.st
+        cur = self.gget("org.gnome.desktop.interface", "icon-theme")
+        cur_name = cur.strip("'")
+        rec = meta.get("icons") or {}
+        rec_theme = (rec.get("theme") or "").strip("'")
+        if rec_theme and not rec_theme.startswith(ICON_PREFIX):
+            log("  preset records icon theme %s: restoring it" % rec_theme)
+            self.gset("org.gnome.desktop.interface", "icon-theme", "'%s'" % rec_theme)
+            return
+        if "hex" not in meta:
+            log("  ! this preset has no palette colours: skipping icons")
+            return
+        base = current_icon_base(cur, st, cfg)
+        if not find_icon_theme(base):
+            log("  ! icon theme %r not found (looked in %s): skipping icons"
+                % (base, ", ".join(str(d) for d in icon_theme_dirs())))
+            return
+        if not _HAVE_PIL:
+            log("  note: Pillow is missing, icons with embedded bitmaps stay as in %s" % base)
+        try:
+            name, dest, status = generate_icon_theme(meta["hex"], meta["slug"], base, dry=self.dry)
+        except (OSError, RuntimeError) as e:
+            log("  ! icon generation failed: %s" % e)
+            return
+        log("  %s %s (base %s) %s" % (status, name, base, dest))
+        self.gset("org.gnome.desktop.interface", "icon-theme", "'%s'" % name)
+        if not self.dry:
+            st["icons"] = {"base": base, "theme": name}
+            prune_icon_themes({name, cur_name})
+            log("  roll back: wada-theme --revert   (or: gsettings set org.gnome.desktop.interface icon-theme %s)" % cur)
+
     def telegram(self, art, meta):
         src = Path(art) / meta.get("telegram", "telegram.tdesktop-theme")
         dst = data_dir() / "telegram" / ("wada-%s.tdesktop-theme" % meta["slug"])
@@ -1405,6 +1456,7 @@ class Applier:
     # --- orchestration
     def apply(self, art, targets, st):
         meta = json.loads((art / "preset.json").read_text())
+        self.st = st
         log("Applying %s -> %s" % (meta["label"], ", ".join(targets)))
         st_before = json.dumps(st)
         for name in TARGETS:
@@ -1438,6 +1490,24 @@ class Applier:
         return bad
 
 
+def icons_off(dry=False):
+    """Back from Wada-Icons-* to the theme it was generated from."""
+    cfg, st = get_config(), load_state()
+    ap = Applier(dry)
+    cur = ap.gget("org.gnome.desktop.interface", "icon-theme").strip("'")
+    if not cur.startswith(ICON_PREFIX):
+        log("icon theme is %r, not a generated Wada theme: nothing to do" % cur)
+        return 0
+    base = cfg.icons_base or (st.get("icons") or {}).get("base")
+    if not base:
+        sys.exit("original icon theme unknown; run: gsettings set org.gnome.desktop.interface icon-theme <name>")
+    ap.gset("org.gnome.desktop.interface", "icon-theme", "'%s'" % base)
+    if not dry:
+        st["icons"] = {"base": base, "theme": None}
+        save_state(st)
+    return 0
+
+
 def revert(dry=False):
     bdir = data_dir() / "backups"
     cands = sorted(p for p in bdir.glob("*/manifest.json") if not json.loads(p.read_text()).get("reverted"))
@@ -1469,6 +1539,10 @@ def revert(dry=False):
         st = load_state()
         before = man["state_before"]
         st["current"], st["history"] = before["current"], before["history"]
+        if before.get("icons") is not None:
+            st["icons"] = before["icons"]
+        else:
+            st.pop("icons", None)
         save_state(st)
         man["reverted"] = True
         mp.write_text(json.dumps(man, indent=1))
@@ -1502,6 +1576,278 @@ def print_palette(meta, verbose=True):
 def meta_for_palette(p):
     return {"label": p["label"], "combo": p["combo"], "combo_names": p["combo_names"],
             "hex": p["hex"], "names": p["names"]}
+
+
+# -------------------------------------------------------------- icon theme
+# Opt-in "icons" target: take the icon theme in use (WhiteSur, Papirus, ...),
+# map every colour in its SVGs (and embedded / plain PNGs, with Pillow) onto a
+# duotone ramp of the palette, and write the result as ~/.local/share/icons/
+# Wada-Icons-<slug>.  Symbolic icons are left alone (GTK recolours those itself).
+# The generated theme only contains the recoloured files; everything else
+# (and user overrides in hicolor) resolves through Inherits=<base>,hicolor.
+ICON_PREFIX = "Wada-Icons-"
+ICON_KEEP = 3               # generated themes kept on disk (newest first)
+ICON_STAMP = ".wada-icons.json"
+ICON_VERSION = 1
+_ICON_NAMED = {"white": "#ffffff", "black": "#000000", "gray": "#808080", "grey": "#808080",
+               "silver": "#c0c0c0", "red": "#ff0000", "maroon": "#800000", "purple": "#800080",
+               "teal": "#008080", "gold": "#ffd700", "orange": "#ffa500", "yellow": "#ffff00",
+               "green": "#008000", "lime": "#00ff00", "blue": "#0000ff", "navy": "#000080",
+               "aqua": "#00ffff", "cyan": "#00ffff", "fuchsia": "#ff00ff", "magenta": "#ff00ff",
+               "olive": "#808000", "pink": "#ffc0cb", "brown": "#a52a2a"}
+_RE_HEX = re.compile(r"(?<!url\()(?<!url\(')(?<!url\(\")(?<!href=\")(?<!href=')"
+                     r"#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])")
+_RE_RGB = re.compile(r"rgb(a?)\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})")
+_RE_NAMED = re.compile(r"((?:fill|stroke|stop-color|flood-color|(?<![-\w])color)\s*[=:]\s*[\"']?\s*)("
+                       + "|".join(_ICON_NAMED) + r")\b")
+_RE_PNG = re.compile(r"((?:xlink:)?href=[\"'])data:image/png;base64,([^\"']+)([\"'])")
+
+
+def icon_ramp(h):
+    """Luminance (0..1) -> palette colour stops: shadows, accent in the middle, fg on top."""
+    return [(0.00, h["raise1"]), (0.22, h["raise2"]), (0.38, h["accent_dark"]),
+            (0.52, h["accent"]), (0.74, h["accent_light"]), (0.93, h["fg"]), (1.00, h["fg"])]
+
+
+def icon_lut(h):
+    """256 (r, g, b) entries indexed by luma byte."""
+    stops = [(x, hex2rgb(c)) for x, c in icon_ramp(h)]
+    lut = []
+    for i in range(256):
+        t, k = i / 255.0, 0
+        while k < len(stops) - 2 and t > stops[k + 1][0]:
+            k += 1
+        (t0, c0), (t1, c1) = stops[k], stops[k + 1]
+        f = 0.0 if t1 == t0 else max(0.0, min(1.0, (t - t0) / (t1 - t0)))
+        lut.append(tuple(int(round(a + (b - a) * f)) for a, b in zip(c0, c1)))
+    return lut
+
+
+def _luma(r, g, b):
+    return int(round(0.2126 * r + 0.7152 * g + 0.0722 * b))
+
+
+def tint_svg_text(text, lut, png_tint=None):
+    """Recolour every colour literal in an SVG string; embedded PNGs through png_tint(bytes)."""
+    def hex_sub(m):
+        v = m.group(1)
+        if len(v) == 3:
+            v = "".join(c * 2 for c in v)
+        r, g, b = lut[_luma(int(v[0:2], 16), int(v[2:4], 16), int(v[4:6], 16))]
+        return "#%02x%02x%02x%s" % (r, g, b, v[6:])
+
+    def rgb_sub(m):
+        r, g, b = lut[_luma(*(min(255, int(x)) for x in m.group(2, 3, 4)))]
+        return "rgb%s(%d,%d,%d" % (m.group(1), r, g, b)
+
+    def named_sub(m):
+        v = _ICON_NAMED[m.group(2)]
+        r, g, b = lut[_luma(int(v[1:3], 16), int(v[3:5], 16), int(v[5:7], 16))]
+        return "%s#%02x%02x%02x" % (m.group(1), r, g, b)
+
+    def png_sub(m):
+        import base64
+        raw = base64.b64decode(re.sub(r"\s+", "", m.group(2)))
+        out = png_tint(raw)
+        return "%sdata:image/png;base64,%s%s" % (m.group(1), base64.b64encode(out).decode(), m.group(3))
+
+    if png_tint:
+        text = _RE_PNG.sub(png_sub, text)
+    text = _RE_HEX.sub(hex_sub, text)
+    text = _RE_RGB.sub(rgb_sub, text)
+    return _RE_NAMED.sub(named_sub, text)
+
+
+def tint_png_bytes(raw, lut):
+    """Gradient-map a PNG through the ramp (alpha kept).  Needs Pillow."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(raw)).convert("RGBA")
+    grey = im.convert("L")
+    chans = [grey.point([c[k] for c in lut]) for k in range(3)]
+    out = Image.merge("RGBA", chans + [im.getchannel("A")])
+    buf = io.BytesIO()
+    out.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _is_symbolic(rel):
+    parts = rel.replace("\\", "/").split("/")
+    return "symbolic" in parts[:-1] or parts[-1].lower().rsplit(".", 1)[0].endswith("-symbolic") \
+        or ".symbolic." in parts[-1].lower()
+
+
+def _icon_job(job):
+    src, dst, lut = job
+    lut = [tuple(c) for c in lut]
+    try:
+        if src.endswith(".svg"):
+            png = (lambda raw: tint_png_bytes(raw, lut)) if _HAVE_PIL else None
+            text = Path(src).read_text(encoding="utf-8", errors="surrogateescape")
+            if png is None and _RE_PNG.search(text):
+                return 0                                   # embedded raster, no Pillow: inherit base
+            out = tint_svg_text(text, lut, png)
+            Path(dst).write_text(out, encoding="utf-8", errors="surrogateescape")
+        else:
+            if not _HAVE_PIL:
+                return 0
+            Path(dst).write_bytes(tint_png_bytes(Path(src).read_bytes(), lut))
+        return 1
+    except Exception:
+        return 0                                           # a broken file just falls back to the base
+
+
+try:
+    import PIL  # noqa: F401
+    _HAVE_PIL = True
+except ImportError:
+    _HAVE_PIL = False
+
+
+def icon_theme_dirs():
+    return [home() / ".local/share/icons", home() / ".icons", Path("/usr/local/share/icons"),
+            Path("/usr/share/icons")]
+
+
+def find_icon_theme(name):
+    for d in icon_theme_dirs():
+        if (d / name / "index.theme").exists():
+            return d / name
+    return None
+
+
+def icon_palette_hash(h, base, base_dir):
+    import hashlib
+    try:
+        stamp = int((Path(base_dir) / "index.theme").stat().st_mtime)
+    except OSError:
+        stamp = 0
+    return hashlib.sha1(json.dumps([ICON_VERSION, base, stamp, icon_ramp(h), _HAVE_PIL]).encode()).hexdigest()[:16]
+
+
+def make_index_theme(base_index, base, slug):
+    """Copy the base's directory layout; point Inherits at the base and hicolor."""
+    out, seen_hdr = [], False
+    for line in base_index.splitlines():
+        key = line.split("=", 1)[0].strip()
+        if line.strip() == "[Icon Theme]":
+            seen_hdr = True
+        elif line.startswith("[") and seen_hdr:
+            seen_hdr = False
+        if seen_hdr and key in ("Name", "Comment", "Inherits", "Example"):
+            if key == "Example":
+                out.append(line)
+            continue
+        out.append(line)
+        if seen_hdr and line.strip() == "[Icon Theme]":
+            out += ["Name=Wada Icons (%s)" % slug,
+                    "Comment=%s recoloured to the wada-theme palette %s" % (base, slug),
+                    "Inherits=%s,hicolor" % base]
+    return "\n".join(out) + "\n"
+
+
+def generate_icon_theme(palette_hex, slug, base, dry=False):
+    """Build (or reuse) ~/.local/share/icons/Wada-Icons-<slug>.  Returns (name, dir, status)."""
+    base_dir = find_icon_theme(base)
+    if not base_dir:
+        raise FileNotFoundError("icon theme %r not found in %s" % (base, ", ".join(map(str, icon_theme_dirs()))))
+    name = ICON_PREFIX + slug
+    dest = home() / ".local/share/icons" / name
+    sig = icon_palette_hash(palette_hex, base, base_dir)
+    stamp = dest / ICON_STAMP
+    if stamp.exists():
+        try:
+            if json.loads(stamp.read_text()).get("sig") == sig:
+                return name, dest, "cached"
+        except ValueError:
+            pass
+    if dry:
+        return name, dest, "would-generate"
+    tmp = dest.with_name(name + ".tmp")
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.mkdir(parents=True)
+    lut = icon_lut(palette_hex)
+    jobs, links, made = [], [], 0
+    for d, dirs, files in os.walk(base_dir):
+        rel_d = os.path.relpath(d, base_dir)
+        rel_d = "" if rel_d == "." else rel_d
+        for dn in list(dirs):
+            full = os.path.join(d, dn)
+            rel = os.path.join(rel_d, dn)
+            if os.path.islink(full):
+                dirs.remove(dn)
+                if not _is_symbolic(rel + "/x"):
+                    links.append((rel, os.readlink(full), True))
+            elif _is_symbolic(rel + "/x"):
+                dirs.remove(dn)
+            else:
+                (tmp / rel).mkdir(parents=True, exist_ok=True)
+        for fn in files:
+            rel = os.path.join(rel_d, fn)
+            full = os.path.join(d, fn)
+            low = fn.lower()
+            if _is_symbolic(rel) or not (low.endswith(".svg") or low.endswith(".png")):
+                continue
+            if os.path.islink(full):
+                links.append((rel, os.readlink(full), False))
+            else:
+                jobs.append((full, str(tmp / rel), lut))
+    import multiprocessing
+    nproc = max(1, min(8, os.cpu_count() or 1))
+    if len(jobs) > 200 and nproc > 1:
+        with multiprocessing.get_context("fork").Pool(nproc) as pool:
+            made = sum(pool.imap_unordered(_icon_job, jobs, chunksize=64))
+    else:
+        made = sum(_icon_job(j) for j in jobs)
+    kept = 0
+    for rel, target, _ in links:
+        if os.path.isabs(target):
+            continue
+        link = tmp / rel
+        link.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            link.symlink_to(target)
+            kept += 1
+        except OSError:
+            pass
+    # links to files we did not generate would dangle: drop them (the base provides the icon)
+    for rel, target, is_dir in links:
+        link = tmp / rel
+        if link.is_symlink() and not is_dir and not link.exists():
+            link.unlink()
+    (tmp / "index.theme").write_text(make_index_theme((base_dir / "index.theme").read_text(), base, slug))
+    stamp_t = tmp / ICON_STAMP
+    stamp_t.write_text(json.dumps({"sig": sig, "base": base, "slug": slug, "files": made, "links": kept,
+                                   "ts": time.strftime("%Y-%m-%d %H:%M:%S")}))
+    if dest.exists():
+        shutil.rmtree(dest)
+    tmp.rename(dest)
+    if shutil.which("gtk-update-icon-cache"):
+        subprocess.run(["gtk-update-icon-cache", "-q", "-f", "-t", str(dest)], capture_output=True, timeout=300)
+    return name, dest, "generated"
+
+
+def prune_icon_themes(keep_names, limit=ICON_KEEP):
+    base = home() / ".local/share/icons"
+    gen = sorted((p for p in base.glob(ICON_PREFIX + "*") if p.is_dir() and not p.name.endswith(".tmp")),
+                 key=lambda p: p.stat().st_mtime, reverse=True)
+    kept = 0
+    for p in gen:
+        if p.name in keep_names or kept < limit:
+            kept += 1 if p.name not in keep_names else 0
+            continue
+        shutil.rmtree(p, ignore_errors=True)
+
+
+def current_icon_base(cur_theme, st, cfg):
+    """The theme to recolour: config.icons_base, else the theme in use (never one of ours)."""
+    if cfg.icons_base:
+        return cfg.icons_base
+    cur = (cur_theme or "").strip().strip("'")
+    if cur.startswith(ICON_PREFIX):
+        return (st.get("icons") or {}).get("base") or "Adwaita"
+    return cur or "Adwaita"
 
 
 # --------------------------------------------------------------- selection
@@ -1883,6 +2229,8 @@ def collect_live_preset(slug):
     meta["wallpaper"] = wp_file
     meta["wallpaper_name"] = wp.name if wp and wp.exists() else wp_file
     meta["telegram"] = "telegram.tdesktop-theme"
+    meta["icons"] = {"theme": _gsettings("org.gnome.desktop.interface", "icon-theme"),
+                     "base": (st.get("icons") or {}).get("base")}
     if "hex" in meta and not (tmp / "telegram.tdesktop-theme").exists():
         render_telegram_theme(palette_from_meta(meta), tmp / "telegram.tdesktop-theme",
                               wallpaper=tmp / wp_file if (tmp / wp_file).exists() else None)
@@ -1966,6 +2314,10 @@ def parse_args(argv):
     ap.add_argument("--init-config", action="store_true", help="write a commented example config to ~/.config/wada-theme/config.toml")
     ap.add_argument("--save", metavar="NAME", help="snapshot the currently applied theme as a named preset")
     ap.add_argument("--force", action="store_true", help="overwrite an existing preset or config file")
+    ap.add_argument("--icons", action="store_true",
+                    help="also recolour the icon theme to the palette (opt-in target; roll back with --revert)")
+    ap.add_argument("--icons-off", action="store_true",
+                    help="switch back from the generated Wada icon theme to the original one")
     ap.add_argument("--no-open", action="store_true", help="do not open the Telegram theme after writing it")
     ap.add_argument("--status", action="store_true", help="show the current palette and recent history")
     ap.add_argument("--version", action="version", version="wada-theme " + VERSION)
@@ -1989,6 +2341,8 @@ def main(argv=None):
     combos = build_combos(colors)
     if args.revert:
         return revert(args.dry_run)
+    if args.icons_off:
+        return icons_off(args.dry_run)
     if args.save:
         return save_preset(args.save, force=args.force)
     if args.status:
@@ -2006,6 +2360,12 @@ def main(argv=None):
             log("%3d  %s  %s" % (n, " ".join(sw(c["hex"], 3) for c in cols), ", ".join(c["name"] for c in cols)))
         return 0
     st = ensure_state()
+    targets = resolve_targets(args, cfg)
+    if (args.preset is None and targets == ["icons"] and not args.preview
+            and not (args.color or args.random_color or args.combo is not None or args.name or args.source)
+            and (st.get("current") or {}).get("slug")):
+        args.preset = st["current"]["slug"]
+        log("icons only: using the current palette (%s)" % args.preset)
     if args.preset is not None:
         name = args.preset or cfg.default_preset
         if not name:
@@ -2042,12 +2402,14 @@ def main(argv=None):
             if meta.get("combo") is not None and meta["combo"] not in st["seen"]:
                 st["seen"].append(meta["combo"])
             save_state(st)
+        elif "icons" in targets:
+            save_state(st)
         if "shell" in targets:
             ap.verify_shell()
         log("done. Running apps: GTK/Alacritty pick up changes on restart; reload the Cursor window.")
         log("Telegram: Apply in the client if a theme was opened.  undo: wada-theme --revert")
         log("keep this look: wada-theme --save NAME    original: wada-theme --preset deep-slate")
-    else:
+    elif args.preset is None:                 # only the temporary preview artifact, never a preset
         shutil.rmtree(art, ignore_errors=True)
     return 0
 

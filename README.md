@@ -4,7 +4,7 @@ One command that re-themes the desktop from a [Sanzo Wada](https://en.wikipedia.
 palette in *[A Dictionary of Color Combinations](https://coloursmayvary.com/products/copy-of-a-dictionary-of-colour-combinations-by-sanzo-wada)*
 (348 combinations, via the [mattdesl/dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) dataset):
 
-Alacritty, Cursor / VS Code, GNOME Shell, GTK3 / GTK4 / libadwaita, the GNOME accent colour, a capsule wallpaper, and Telegram Desktop. Chromium / Chrome pick the GTK colours up when they run in GTK mode (see [Limitations](#limitations)).
+Alacritty, Cursor / VS Code, GNOME Shell, GTK3 / GTK4 / libadwaita, the GNOME accent colour, a capsule wallpaper, Telegram Desktop, and (opt-in) the icon theme. Chromium / Chrome pick the GTK colours up when they run in GTK mode (see [Limitations](#limitations)).
 
 ![Terminal palette preview](docs/preview-deep-slate.png)
 
@@ -55,6 +55,9 @@ A bare `wada-theme` picks a **new random** palette (different from recent ones) 
 | `--dry-run` | Print what would change, write nothing. |
 | `--only LIST` | Apply only these targets (comma-separated). Overrides the config set. |
 | `--skip LIST` | Skip these targets (applied after `--only` and the config). |
+| `--icons` | Also recolour the icon theme (opt-in target, off in plain runs). |
+| `--only icons` | Recolour only the icons. With no palette flags it uses the **current** palette instead of picking a new one. |
+| `--icons-off` | Switch back from the generated `Wada-Icons-*` theme to the original one. |
 | `--no-open` | Write the Telegram theme but do not launch the client. |
 | `--save NAME` | Snapshot the look that is on screen now as a named preset. |
 | `--save NAME --force` | Overwrite that preset. |
@@ -64,7 +67,7 @@ A bare `wada-theme` picks a **new random** palette (different from recent ones) 
 | `--status` | Show the current palette and recent history. |
 | `--help` / `--version` | Help / version. |
 
-Targets, in order: `alacritty`, `cursor`, `wallpaper`, `gtk`, `shell`, `accent`, `telegram`.
+Targets, in order: `alacritty`, `cursor`, `wallpaper`, `gtk`, `shell`, `accent`, `icons`, `telegram`. `icons` is **opt-in**: a plain run does not touch your icon theme.
 
 ```bash
 wada-theme --color '#e85c0c'             # theme everything from one orange
@@ -96,6 +99,10 @@ CLI flags always override the config file (`~/.config/wada-theme/config.toml`). 
 
 # If set, `wada-theme --preset` with no name applies this snapshot.
 # default_preset = "deep-slate"
+
+# [icons]                          # opt-in: recolour the icon theme to the palette
+# enabled = false                  # true = plain runs include the icons target (or use --icons)
+# base = "auto"                    # theme to recolour: "auto" = the one in use, or e.g. "Papirus-Dark"
 
 # [telegram]
 # auto_open = true                 # false = do not launch the client (same as --no-open)
@@ -135,6 +142,15 @@ All maths is stdlib-only OKLab / OKLCH (Björn Ottosson's matrices; chroma is re
 
 The capsule wallpaper is unchanged; it takes its gradient from the generated ANSI and accent colours.
 
+## Icons (opt-in)
+
+`wada-theme --only icons` (or `--icons` on a normal run, or `[icons] enabled = true`) recolours the icon theme you already use, so folders and app icons pick up the main colour.
+
+- **Source**: the project ships no icons. It takes the theme currently set in `org.gnome.desktop.interface icon-theme` (WhiteSur, Papirus, Yaru, ...), or `[icons] base = "Name"`, looked up in `~/.local/share/icons`, `~/.icons`, `/usr/local/share/icons` and `/usr/share/icons`. Colourful themes (WhiteSur, Papirus) work best. Papirus, Colloid and WhiteSur are all GPL-3.0; because everything is generated on your machine from a copy you already have, nothing is redistributed. To use Papirus, install it user-locally (its README gives a one-line installer to `~/.local/share/icons`) and set `base = "Papirus-Dark"`.
+- **Tinting**: every colour literal in each SVG (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, a few named colours, in attributes and in `<style>`) is converted to its luma and mapped onto a duotone ramp of the palette: shadows `raise1`/`raise2` → `accent_dark` → `accent` → `accent_light` → highlights `fg`. Gradient structure, ids, `url(#...)` references and alpha are kept, so icons keep their shading but become monochrome in the palette. Embedded PNGs inside SVGs, and plain PNGs, go through the same ramp with Pillow; without Pillow those files are left to the base theme.
+- **Output**: `~/.local/share/icons/Wada-Icons-<slug>` holds only the recoloured files (plus recreated symlinks and the base's directory layout), `index.theme` has `Inherits=<base>,hicolor`, and `gtk-update-icon-cache` is run. Symbolic icons are not copied, since GTK recolours them itself, and anything missing resolves through the base and `hicolor`, so your own overrides in `~/.local/share/icons/hicolor/*/apps/` and app icons the dock gets from `hicolor` keep working. A palette that was already generated is reused (about 2 s for a full theme otherwise); the last 3 generated themes are kept.
+- **Rollback**: `wada-theme --revert` restores the previous icon theme name exactly (it is recorded like every other gsettings key). `wada-theme --icons-off` switches back to the original theme at any time, and `--skip icons` leaves icons alone. `--save NAME` records the icon theme setting in the preset; applying that preset with the icons target restores it.
+
 ## Presets
 
 Built-in snapshots live in `presets/<name>/`. `--preset` copies those files as-is.
@@ -152,6 +168,7 @@ Built-in snapshots live in `presets/<name>/`. `--preset` copies those files as-i
 - **Wallpaper** — overlapping rounded capsules on the dark background, layout varies by seed. Saved next to your other wallpapers (the typo `Pictures/Wallpappers` is detected if that folder already exists).
 - **GTK3 / GTK4 / libadwaita** — writes `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`, sets `adw-gtk3-dark`.
 - **GNOME Shell** — a recolour of Yaru-dark plus overrides (flat calendar days until hover, transparent panel pills until hover/open), applied through the user-theme extension via `dconf`.
+- **Icons** — see [Icons](#icons-opt-in).
 - **Accent** — nearest of GNOME's named accents (blue, teal, green, yellow, orange, red, pink, purple, slate).
 - **Telegram Desktop** — a `.tdesktop-theme` zip (`colors.tdesktop-theme` with the official night-theme key list, plus a plain background in the theme's background colour) is written to `~/.local/share/wada-theme/telegram/wada-<slug>.tdesktop-theme` and opened in the detected client so you only press Apply. Detection: `telegram-desktop` / `Telegram` on `PATH`, `~/Apps/Telegram/Telegram` (official tsetup), `.desktop` `TryExec`, snap, Flatpak; otherwise `xdg-open`. Telegram's `tdata` is never touched.
 
