@@ -3,8 +3,9 @@
 Public API is re-exported here so `import mordant` keeps working for tests and
 callers while the implementation lives in focused submodules.
 
-Mutable module state (`_CONFIG`, `EXTRA_DATA_DIRS`, …) is proxied onto `_app`
-so `mordant._CONFIG = …` and `_app.get_config()` see the same object.
+`mordant._CONFIG` is the object in `runtime`. `mordant.EXTRA_DATA_DIRS` is the
+icon-bundle global, so a test that clears it cannot fall through to the host
+flatpak/snap export dirs.
 """
 from __future__ import annotations
 
@@ -12,6 +13,8 @@ import sys
 import types
 
 from . import _app as _impl
+from . import runtime
+from .icons import bundle as _icons
 
 # Names tests (and callers) assign on the package that must hit _app.
 _MUTABLE = {"_CONFIG", "EXTRA_DATA_DIRS"}
@@ -19,13 +22,18 @@ _MUTABLE = {"_CONFIG", "EXTRA_DATA_DIRS"}
 
 class _MordantModule(types.ModuleType):
     def __getattr__(self, name):
+        if name == "_CONFIG":
+            return runtime.config
         return getattr(_impl, name)
 
     def __setattr__(self, name, value):
-        if name in _MUTABLE or name.startswith("__"):
-            if name in _MUTABLE:
-                setattr(_impl, name, value)
-                return
+        if name == "_CONFIG":
+            runtime.config = value
+            return
+        if name == "EXTRA_DATA_DIRS":
+            _icons.EXTRA_DATA_DIRS = value
+            setattr(_impl, name, value)
+            return
         super().__setattr__(name, value)
 
     def __dir__(self):

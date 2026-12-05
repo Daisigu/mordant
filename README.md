@@ -273,7 +273,7 @@ MIT-licensed (see [LICENSE](LICENSE)); the MIT notice for the colour dataset is 
 
 ## Layout
 
-The CLI is a Python package under `mordant/` (`python -m mordant` or `./run.py`). `install.sh` copies the package plus `templates/`, `presets/` and `data/` into `$XDG_DATA_HOME/mordant/app` and links `~/.local/bin/mordant`.
+The CLI is a Python package under `mordant/` (`python -m mordant` or `./run.py`). Palette derivation, renderers, config, presets, doctor, apply/revert and the target registry each live in their own module; nothing in the package is over about a thousand lines. `install.sh` copies the package plus `templates/`, `presets/` and `data/` into `$XDG_DATA_HOME/mordant/app` and links `~/.local/bin/mordant`.
 
 ## Tests
 
