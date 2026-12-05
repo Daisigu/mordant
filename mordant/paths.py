@@ -6,7 +6,7 @@ from pathlib import Path
 from . import branding as B
 from . import detect as D
 
-VERSION = "2.0"
+VERSION = "1.0.0"
 COLORS_URL = (
     "https://raw.githubusercontent.com/mattdesl/"
     "dictionary-of-colour-combinations/master/colors.json"

@@ -19,6 +19,7 @@ from . import branding as B
 from . import detect as D
 from .config import editor_info, editor_settings_files, get_config, selected_editor_profiles, shell_themes_dir, wall_dir
 from .edits import set_alacritty_import, set_foot_include, set_json_string, set_kitty_include
+from .migrate import normalize_theme_names
 from .icons.bundle import (
     ICON_STAMP, _HAVE_PIL, audit_icons, collect_abs_icons, current_icon_base,
     find_icon_theme, generate_icon_theme, icon_theme_dirs, log_audit,
@@ -357,6 +358,7 @@ class Applier:
         if len(REGISTRY) < len(TARGETS):
             register_defaults(Applier)
         meta = json.loads((art / "preset.json").read_text())
+        normalize_theme_names(meta)
         self.st = st
         log("Applying %s -> %s" % (meta["label"], ", ".join(targets)))
         st_before = json.dumps(st)

@@ -327,6 +327,7 @@ class Migration(unittest.TestCase):
         (old / "state.json").write_text(json.dumps({"current": {"slug": "x"}, "history": [], "seen": []}))
         (h / ".config/wada-theme").mkdir(parents=True)
         (h / ".config/wada-theme/config.toml").write_text('source = "color"\n')
+        moved = m.cli("--icons-off")
         out = m.cli("--status")
         new = h / ".local/share/mordant"
         self.assertFalse(old.exists())
@@ -334,8 +335,9 @@ class Migration(unittest.TestCase):
         self.assertTrue((new / "editor-ext").is_dir())
         self.assertNotIn("wada-theme", (new / "backups/20260101-000000/manifest.json").read_text())
         self.assertEqual(w.load_config().source, "color")
+        self.assertIn("migrated", moved)
         self.assertIn('"slug": "x"', out)
-        self.assertIn("migrated", out)
+        self.assertNotIn("migrated", out)
 
     def test_old_extension_is_removed_after_new_one_is_installed(self):
         self.m = m = Machine({"cursor": '''#!/bin/bash
