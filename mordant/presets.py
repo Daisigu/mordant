@@ -13,6 +13,7 @@ from . import branding as B
 from . import detect as D
 from .color import nearest_accent_name, slugify
 from .config import get_config, shell_themes_dir
+from .migrate import normalize_theme_names
 from .palette.model import deep_slate_palette
 from .paths import EXT_ID, SCRIPT_DIR, data_dir, log
 from .render.files import (
@@ -201,6 +202,7 @@ def collect_live_preset(slug):
     meta["telegram"] = "telegram.tdesktop-theme"
     meta["icons"] = {"theme": _gsettings("org.gnome.desktop.interface", "icon-theme"),
                      "base": (st.get("icons") or {}).get("base")}
+    normalize_theme_names(meta)
     if "hex" in meta and not (tmp / "telegram.tdesktop-theme").exists():
         render_telegram_theme(palette_from_meta(meta), tmp / "telegram.tdesktop-theme",
                               wallpaper=tmp / wp_file if (tmp / wp_file).exists() else None)

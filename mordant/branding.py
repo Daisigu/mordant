@@ -29,11 +29,43 @@ def file_name(slug, ext):
     return "%s-%s%s" % (FILE_PREFIX, slug, ext)
 
 
+def bare_theme_name(name):
+    """Theme name with surrounding space and dconf/gsettings quotes removed."""
+    s = (name or "").strip()
+    if len(s) >= 2 and s[0] == "'" and s[-1] == "'":
+        return s[1:-1]
+    return s
+
+
 def is_our_icon_theme(name):
-    name = (name or "").strip().strip("'")
+    name = bare_theme_name(name)
     return any(name.startswith(p) for p in [ICON_PREFIX] + LEGACY_ICON_PREFIXES)
 
 
 def is_our_shell_theme(name):
-    name = (name or "").strip().strip("'")
+    name = bare_theme_name(name)
     return any(name.startswith(p) for p in [SHELL_PREFIX] + LEGACY_SHELL_PREFIXES)
+
+
+def canonical_icon_name(name):
+    """Mordant-Icons-* form of a legacy icon theme, or None when `name` is not one."""
+    bare = bare_theme_name(name)
+    for pre in LEGACY_ICON_PREFIXES:
+        if bare.startswith(pre):
+            return ICON_PREFIX + bare[len(pre):]
+    return None
+
+
+def canonical_shell_name(name):
+    """Mordant-* form of a legacy shell theme dir, or None when `name` is not one.
+
+    Icon themes also start with Wada-, so a Wada-Icons-* name is left for
+    canonical_icon_name and reported as not a shell theme.
+    """
+    bare = bare_theme_name(name)
+    if any(bare.startswith(pre) for pre in LEGACY_ICON_PREFIXES):
+        return None
+    for pre in LEGACY_SHELL_PREFIXES:
+        if bare.startswith(pre):
+            return SHELL_PREFIX + bare[len(pre):]
+    return None

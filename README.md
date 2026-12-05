@@ -246,7 +246,7 @@ Every apply copies the previous files to `$XDG_DATA_HOME/mordant/backups/<timest
 
 ## Coming from wada-theme
 
-The project used to be called `wada-theme`. On first run (or `./install.sh`) mordant moves `~/.config/wada-theme` and `~/.local/share/wada-theme` (state, presets, backups, history, config) to the new names and renames Telegram files to `mordant-<slug>`; leftover `Wada-*` shell/icon themes and `wada-*.toml` Alacritty files are renamed onto the Mordant-* / mordant-* prefixes in one migration path. The `wada-theme` command stays as a deprecated alias that prints a note. Themes already on disk keep working, and the old editor extension is removed once the new one is installed.
+The project used to be called `wada-theme`. The first command that changes the desktop moves `~/.config/wada-theme` and `~/.local/share/wada-theme` (state, presets, backups, history, config) to the new names and renames Telegram files to `mordant-<slug>`. That same one-shot step renames leftover `Wada-*` shell themes, `Wada-Icons-*` icon themes and `wada-*.toml` Alacritty files onto the Mordant-* / mordant-* prefixes, and rewrites the active user-theme name, a `Wada-Icons-*` icon theme, `state.json`, backup manifests and user presets' `shell_dir` and icon names. A marker in the state file records that this finished. `--status`, `--list` and `doctor` do not run it. A preset that still stores a `Wada-*` shell or icon name is applied under the `Mordant-*` name, so a later run cannot recreate the old directory. The `wada-theme` command stays as a deprecated alias that prints a note. Themes already on disk keep working, and the old editor extension is removed once the new one is installed.
 
 ### Updating an existing install
 

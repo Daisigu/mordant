@@ -109,6 +109,15 @@ def parse_args(argv):
     return ap.parse_args(argv)
 
 
+def command_mutates(args):
+    """False for commands that only read. Migration writes, so it stays off these."""
+    if args.command in ("doctor", "audit-icons"):
+        return False
+    if args.status or args.list or args.list_targets or args.preview or args.dry_run:
+        return False
+    return True
+
+
 def main(argv=None):
     install_guards()
     try:
@@ -119,7 +128,7 @@ def main(argv=None):
         print("note: `%s` is now called `%s`; this alias keeps working for a while." % (Path(sys.argv[0]).name, B.APP_NAME),
               file=sys.stderr)
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    if not args.init_config:
+    if not args.init_config and command_mutates(args):
         migrate_legacy()
     if args.init_config:
         return init_config(force=args.force)
