@@ -288,6 +288,34 @@ class IconsCli(unittest.TestCase):
         idx = (self.home / ".local/share/icons/Wada-Icons-color-2f6fe4/index.theme").read_text()
         self.assertIn("Inherits=orig,hicolor", idx)
 
+    def test_plain_run_retints_while_icons_are_on(self):
+        self.run_cli("--color", "#e85c0c", "--only", "icons")
+        self.run_cli("--color", "#2f6fe4", "--skip", "telegram")           # no --icons needed
+        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-2f6fe4'")
+        self.assertTrue((self.home / ".local/share/icons/Wada-Icons-color-2f6fe4/index.theme").exists())
+        self.assertIn("Inherits=orig,hicolor",
+                      (self.home / ".local/share/icons/Wada-Icons-color-2f6fe4/index.theme").read_text())
+        self.run_cli("--revert")                                            # one step back: old Wada theme
+        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-e85c0c'")
+
+    def test_plain_run_skip_icons_and_icons_off_stay_untouched(self):
+        self.run_cli("--color", "#e85c0c", "--only", "icons")
+        self.run_cli("--color", "#2f6fe4", "--skip", "telegram,icons")      # explicit opt-out
+        self.assertEqual(self.gs(*self.ICON), "'Wada-Icons-color-e85c0c'")
+        self.run_cli("--icons-off")
+        self.run_cli("--color", "#3fbf6a", "--skip", "telegram")            # icons are off: plain run leaves them
+        self.assertEqual(self.gs(*self.ICON), "'orig'")
+        self.assertFalse((self.home / ".local/share/icons/Wada-Icons-color-3fbf6a").exists())
+
+    def test_resolve_targets_follow_flag(self):
+        ns = type("A", (), dict(only=None, skip=None, icons=False))()
+        self.assertNotIn("icons", w.resolve_targets(ns, w.Config()))
+        self.assertIn("icons", w.resolve_targets(ns, w.Config(), icons_follow=True))
+        ns.skip = "icons"
+        self.assertNotIn("icons", w.resolve_targets(ns, w.Config(), icons_follow=True))
+        ns.skip, ns.only = None, "gtk"
+        self.assertEqual(w.resolve_targets(ns, w.Config(), icons_follow=True), ["gtk"])
+
     def test_icons_off(self):
         self.run_cli("--color", "#e85c0c", "--only", "icons")
         self.run_cli("--icons-off")

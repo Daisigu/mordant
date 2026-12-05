@@ -70,6 +70,16 @@ class ThemeFile(unittest.TestCase):
             self.assertEqual(c["windowFg"].lower(), "#ffefae")
             self.assertNotEqual(c["windowBg"].lower(), "#17212b")
 
+    def test_bubble_shadows_match_bubble_backgrounds(self):
+        with tempfile.TemporaryDirectory() as d:
+            _, z = self._pack(self.p, d)
+            c = w.parse_tdesktop_colors(z.read("colors.tdesktop-theme").decode())
+        for shadow, bg in (("msgInShadow", "msgInBg"), ("msgOutShadow", "msgOutBg"),
+                           ("msgInShadowSelected", "msgInBgSelected"),
+                           ("msgOutShadowSelected", "msgOutBgSelected")):
+            self.assertEqual(c[shadow], bg)             # alias: same colour as the bubble
+            self.assertTrue(c[bg].startswith("#"))
+
     def test_aliases_still_resolve(self):
         with tempfile.TemporaryDirectory() as d:
             _, z = self._pack(self.p, d)

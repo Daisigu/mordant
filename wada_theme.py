@@ -1063,8 +1063,19 @@ def parse_target_list(s):
     return [t.strip() for t in s.split(",") if t.strip()]
 
 
-def resolve_targets(args, cfg=None):
-    """Final target list: config, then --only / --skip (CLI wins).  Canonical TARGETS order."""
+def icons_follow_palette():
+    """True while the generated Wada icon theme is the active one (icons were turned on)."""
+    r = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "icon-theme"],
+                       capture_output=True, text=True)
+    return r.returncode == 0 and r.stdout.strip().strip("'").startswith(ICON_PREFIX)
+
+
+def resolve_targets(args, cfg=None, icons_follow=False):
+    """Final target list: config, then --only / --skip (CLI wins).  Canonical TARGETS order.
+
+    icons_follow: a generated icon theme is active, so a plain run re-tints it (like --icons);
+    --only and --skip icons still win.
+    """
     cfg = cfg or get_config()
     if getattr(args, "only", None):
         chosen = parse_target_list(args.only)
@@ -1085,7 +1096,7 @@ def resolve_targets(args, cfg=None):
             skip.append("shell")
     if getattr(args, "icons", False) and "icons" not in chosen:
         chosen.append("icons")
-    if cfg.icons_enabled and not getattr(args, "only", None) and "icons" not in chosen:
+    if (cfg.icons_enabled or icons_follow) and not getattr(args, "only", None) and "icons" not in chosen:
         chosen.append("icons")
     if getattr(args, "skip", None):
         skip.extend(parse_target_list(args.skip))
@@ -1432,10 +1443,10 @@ class Applier:
                 nfb = 0
         log("  %s %s (base %s)%s %s" % (status, name, base,
                                         " +%d app icon(s) from hicolor/pixmaps" % nfb if nfb else "", dest))
-        # Re-applying while already on a Wada theme must not record that name as the revert target.
-        if cur_name.startswith(ICON_PREFIX):
-            prev = (st.get("icons") or {}).get("base") or base
-            self.settings.setdefault("org.gnome.desktop.interface icon-theme", "'%s'" % prev)
+        # Regenerating the theme that is already active must not make --revert a no-op:
+        # fall back to the original theme.  A different Wada theme is a fine revert target.
+        if cur_name == name:
+            self.settings.setdefault("org.gnome.desktop.interface icon-theme", "'%s'" % base)
         self.gset("org.gnome.desktop.interface", "icon-theme", "'%s'" % name)
         if not self.dry and cur_name == name and status != "cached":
             # same theme name: toggle so the shell/dock reloads the new files
@@ -1444,8 +1455,7 @@ class Applier:
         if not self.dry:
             st["icons"] = {"base": base, "theme": name}
             prune_icon_themes({name, cur_name})
-            log("  roll back: wada-theme --revert   (or: gsettings set org.gnome.desktop.interface icon-theme %s)" %
-                (("'%s'" % ((st.get("icons") or {}).get("base") or base)) if cur_name.startswith(ICON_PREFIX) else cur))
+            log("  roll back: wada-theme --revert   (or: wada-theme --icons-off)")
 
     def telegram(self, art, meta):
         src = Path(art) / meta.get("telegram", "telegram.tdesktop-theme")
@@ -2289,6 +2299,14 @@ def _night_role(hexv):
     return "fg"
 
 
+# Bubble shadows draw a differently coloured strip under every message; make each one the
+# same colour as its bubble (an alias, so it follows the palette) and the strip disappears.
+TELEGRAM_SHADOW_ALIAS = {
+    "msgInShadow": "msgInBg", "msgInShadowSelected": "msgInBgSelected",
+    "msgOutShadow": "msgOutBg", "msgOutShadowSelected": "msgOutBgSelected",
+}
+
+
 def render_tdesktop_colors(p):
     keys = json.loads((SCRIPT_DIR / "templates/tdesktop-keys.json").read_text())
     hx = dict(p["hex"])
@@ -2296,7 +2314,9 @@ def render_tdesktop_colors(p):
     lines = ["// Wada theme: %s" % p.get("label", p.get("slug", ""))]
     for k in keys:
         name = k["name"]
-        if name in TELEGRAM_KEY_ROLE:
+        if name in TELEGRAM_SHADOW_ALIAS:
+            lines.append("%s: %s;" % (name, TELEGRAM_SHADOW_ALIAS[name]))
+        elif name in TELEGRAM_KEY_ROLE:
             lines.append("%s: %s;" % (name, hx[TELEGRAM_KEY_ROLE[name]]))
         elif "alias" in k:
             lines.append("%s: %s;" % (name, k["alias"]))
@@ -2620,7 +2640,7 @@ def main(argv=None):
             log("%3d  %s  %s" % (n, " ".join(sw(c["hex"], 3) for c in cols), ", ".join(c["name"] for c in cols)))
         return 0
     st = ensure_state()
-    targets = resolve_targets(args, cfg)
+    targets = resolve_targets(args, cfg, icons_follow=icons_follow_palette())
     if (args.preset is None and targets == ["icons"] and not args.preview
             and not (args.color or args.random_color or args.combo is not None or args.name or args.source)
             and (st.get("current") or {}).get("slug")):
@@ -2647,7 +2667,7 @@ def main(argv=None):
     if args.preview:
         print_palette(meta if args.preset else meta_for_palette(p))
         return 0
-    targets = resolve_targets(args, cfg)
+    targets = resolve_targets(args, cfg, icons_follow=icons_follow_palette())
     if args.preset is None:
         build_artifact(p, art)
         meta = json.loads((art / "preset.json").read_text())
