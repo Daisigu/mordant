@@ -105,23 +105,30 @@ def _night_role(hexv):
     return "fg"
 
 
-# Bubble shadows draw a differently coloured strip under every message; make each one the
-# same colour as its bubble (an alias, so it follows the palette) and the strip disappears.
-TELEGRAM_SHADOW_ALIAS = {
-    "msgInShadow": "msgInBg", "msgInShadowSelected": "msgInBgSelected",
-    "msgOutShadow": "msgOutBg", "msgOutShadowSelected": "msgOutBgSelected",
-}
+def _bubble_shadow(name):
+    """True for the thin strip Telegram draws under a message bubble.
+
+    That includes msgInShadow / msgOutShadow, their Selected variants, and any
+    other msg*Shadow key. Other shadows (window, title, scroll button) are not
+    the gap between grouped bubbles.
+    """
+    return name.startswith("msg") and "Shadow" in name
 
 
 def render_tdesktop_colors(p):
     keys = json.loads((SCRIPT_DIR / "templates/tdesktop-keys.json").read_text())
     hx = dict(p["hex"])
     hx["black"] = "#000000"
+    # The strip is a few pixels of a different colour under each bubble. Painting
+    # it the bubble colour hides it, but grouped messages then share one fill and
+    # the gap disappears. The chat background (the plain bg, same as windowBg and
+    # the theme's background image) keeps the strip invisible and puts the gap back.
+    chat_bg = hx["bg"]
     lines = ["// Wada theme: %s" % p.get("label", p.get("slug", ""))]
     for k in keys:
         name = k["name"]
-        if name in TELEGRAM_SHADOW_ALIAS:
-            lines.append("%s: %s;" % (name, TELEGRAM_SHADOW_ALIAS[name]))
+        if _bubble_shadow(name):
+            lines.append("%s: %s;" % (name, chat_bg))
         elif name in TELEGRAM_KEY_ROLE:
             lines.append("%s: %s;" % (name, hx[TELEGRAM_KEY_ROLE[name]]))
         elif "alias" in k:

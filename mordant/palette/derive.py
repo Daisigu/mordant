@@ -1,8 +1,10 @@
 """Derive a desktop palette from a Sanzo Wada combination or one seed colour."""
 from __future__ import annotations
 
+import copy
 import json
 import random
+import re
 import urllib.request
 
 from .. import branding as B
@@ -322,3 +324,129 @@ def derive_color_palette(seed_hex, allc=None):
 
 def random_seed_color(rng):
     return from_oklch(rng.uniform(0.45, 0.72), rng.uniform(0.08, 0.20), rng.uniform(0, 360))
+
+
+# ------------------------------------------------- accent override / tone
+# Roles rebuilt from the main accent. Everything else in the palette stays.
+_ACCENT_DERIVED = ("accent", "accent_hover", "accent_dark", "accent_dark2", "accent_light")
+_SLUG_OVR = re.compile(r"(?:-a[0-9a-f]{6}|-t[mp][0-9d]+)+$")
+_SHELL_OVR = re.compile(r"(?:-Accent-[0-9A-F]{6}|-Tone-[mp][0-9d]+)+$")
+_LABEL_OVR = re.compile(
+    r" \((?:accent #[0-9a-f]{6}|tone [+-]?\d+(?:\.\d+)?)"
+    r"(?:, (?:accent #[0-9a-f]{6}|tone [+-]?\d+(?:\.\d+)?))*\)$")
+
+
+def _tone_value(tone):
+    """None, or a float in [-100, 100]. ValueError otherwise."""
+    if tone is None:
+        return None
+    try:
+        tone = float(tone)
+    except (TypeError, ValueError):
+        raise ValueError("--tone must be a number from -100 to 100 (got %r)" % (tone,))
+    if tone != tone or tone < -100.0 or tone > 100.0:
+        raise ValueError("--tone must be between -100 and 100 (got %s)" % tone)
+    return tone
+
+
+def _tone_token(tone):
+    neg = tone < 0
+    n = abs(float(tone))
+    if abs(n - round(n)) < 1e-9:
+        body = str(int(round(n)))
+    else:
+        body = ("%.4f" % n).rstrip("0").rstrip(".").replace(".", "d")
+    return ("m" if neg else "p") + body
+
+
+def _scale_chroma(hexv, tone):
+    """OKLCH chroma * (100+tone)/100. Hue and lightness stay."""
+    L, C, H = oklch(hexv)
+    return from_oklch(L, max(0.0, C * (100.0 + tone) / 100.0), H)
+
+
+def apply_accent_override(palette, accent=None, tone=None):
+    """Keep palette, replace or soften the main accent, rebuild only what hangs off it.
+
+    ``accent`` is a hex colour (the new main accent). ``tone`` is -100..100:
+    OKLCH chroma is multiplied by ``(100+tone)/100`` and the hue is not changed,
+    so -40 is a calmer version of the same accent. Lightness moves only to keep
+    the accent at least 3:1 on the background (and under the foreground text)
+    and accent text at least 7:1 on the background. Each move is printed.
+    """
+    tone = _tone_value(tone)
+    if accent is None and (tone is None or tone == 0):
+        return palette
+    p = copy.deepcopy(palette)
+    hx = p["hex"]
+    bg, fg = hx["bg"], hx["fg"]
+    notes = []
+    src = normalize_hex(accent) if accent else hx["accent"]
+    if tone not in (None, 0):
+        src = _scale_chroma(src, tone)
+    L, C, H = oklch(src)
+
+    def fill_ok(c):
+        return contrast(c, bg) >= 3.0 and contrast(fg, c) >= 3.0
+
+    acc = src
+    if not fill_ok(acc):
+        nudged = _fit(H, C, L, fill_ok, span=0.55)
+        if nudged.lower() != acc.lower():
+            notes.append(
+                "adjusted accent %s -> %s (lightness): accent/bg %.2f:1 -> %.2f:1, "
+                "fg/accent %.2f:1 -> %.2f:1"
+                % (acc, nudged, contrast(acc, bg), contrast(nudged, bg),
+                   contrast(fg, acc), contrast(fg, nudged)))
+            acc = nudged
+            L, C, H = oklch(acc)
+
+    text_c = C * 0.75
+    text_L = max(0.74, min(0.94, L + 0.16))
+    guess = from_oklch(text_L, text_c, H)
+
+    def text_ok(c):
+        return contrast(c, bg) >= 7.0
+
+    light = guess if text_ok(guess) else _fit(H, text_c, text_L, text_ok, span=0.4)
+    if light.lower() != guess.lower():
+        notes.append(
+            "adjusted accent_light %s -> %s (lightness): text/bg %.2f:1 -> %.2f:1"
+            % (guess, light, contrast(guess, bg), contrast(light, bg)))
+    hx["accent"] = acc
+    hx["accent_hover"] = from_oklch(min(0.98, L + 0.04), C, H)
+    hx["accent_dark"] = from_oklch(max(0.0, L - 0.04), C, H)
+    hx["accent_dark2"] = from_oklch(max(0.0, L - 0.07), C, H)
+    hx["accent_light"] = light
+    hx["selection"] = light
+    hx["link"] = light
+    names = p.setdefault("names", {})
+    if accent and tone not in (None, 0):
+        names["accent"] = "accent %s, tone %+g" % (acc, tone)
+    elif accent:
+        names["accent"] = "accent %s" % acc
+    else:
+        names["accent"] = "tone %+g" % tone
+    for role in _ACCENT_DERIVED[1:] + ("selection", "link"):
+        names[role] = "derived"
+    root = _SLUG_OVR.sub("", p["slug"])
+    slug = root + "-a" + acc[1:]
+    if tone not in (None, 0):
+        slug += "-t" + _tone_token(tone)
+    p["slug"] = slug
+    label = _LABEL_OVR.sub("", p.get("label") or root)
+    desc = []
+    if accent:
+        desc.append("accent %s" % acc)
+    if tone not in (None, 0):
+        desc.append("tone %+g" % tone)
+    if desc:
+        p["label"] = "%s (%s)" % (label, ", ".join(desc))
+    shell = _SHELL_OVR.sub("", p.get("shell_dir") or (B.SHELL_PREFIX + root))
+    extra = ["Accent-" + acc[1:].upper()]
+    if tone not in (None, 0):
+        extra.append("Tone-" + _tone_token(tone))
+    p["shell_dir"] = shell + "-" + "-".join(extra)
+    for line in notes:
+        log(line)
+    return p

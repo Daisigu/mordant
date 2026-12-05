@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `--accent HEX` keeps the current palette (or the one from `--preset`, `--combo`, `--color` or `--current`) and replaces only the main accent. Hover, active, accent text, terminal selection and links are re-derived, so GTK, the shell, Telegram, the editor, Alacritty and the icon tint follow. Lightness is nudged when the accent would be under 3:1 on the background or accent text under 7:1, and mordant prints the old and new hex. `--tone N` (`-100`..`100`) scales that accent's OKLCH chroma by `(100+N)/100` without changing the hue (`--tone -40` keeps 60%). Both work with `--only` / `--skip`, `--dry-run`, `--preview` and `--save`, and are stored in history so `--current` and `--revert` follow.
+- Telegram message-bubble shadows (`msgInShadow`, `msgOutShadow`, their Selected variants, and any other `msg*Shadow` key) use the chat background instead of the bubble colour. The strip stays hidden, and grouped bubbles keep a gap.
+
 ## 1.0.0
 
 First release. mordant is the renamed successor of wada-theme: one palette, from a Sanzo Wada combination or an OKLCH seed, applied across the GNOME desktop.

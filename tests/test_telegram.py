@@ -70,15 +70,34 @@ class ThemeFile(unittest.TestCase):
             self.assertEqual(c["windowFg"].lower(), "#ffefae")
             self.assertNotEqual(c["windowBg"].lower(), "#17212b")
 
-    def test_bubble_shadows_match_bubble_backgrounds(self):
-        with tempfile.TemporaryDirectory() as d:
-            _, z = self._pack(self.p, d)
-            c = w.parse_tdesktop_colors(z.read("colors.tdesktop-theme").decode())
-        for shadow, bg in (("msgInShadow", "msgInBg"), ("msgOutShadow", "msgOutBg"),
-                           ("msgInShadowSelected", "msgInBgSelected"),
-                           ("msgOutShadowSelected", "msgOutBgSelected")):
-            self.assertEqual(c[shadow], bg)             # alias: same colour as the bubble
-            self.assertTrue(c[bg].startswith("#"))
+    def test_bubble_shadows_match_chat_background(self):
+        """The strip under a bubble is the chat background, not the bubble fill.
+
+        Painting it the bubble colour hides the strip and also glues grouped
+        messages together. The chat background keeps the strip invisible and
+        leaves the thin gap between grouped bubbles.
+        """
+        palettes = (self.p, {"slug": self.p309["slug"], "label": self.p309["label"],
+                             "hex": self.p309["hex"], "seed": self.p309["seed"],
+                             "names": self.p309["names"], "combo": self.p309["combo"],
+                             "combo_names": self.p309["combo_names"],
+                             "shell_dir": self.p309["shell_dir"]})
+        bubbles = (("msgInShadow", "msgInBg"), ("msgOutShadow", "msgOutBg"),
+                   ("msgInShadowSelected", "msgInBgSelected"),
+                   ("msgOutShadowSelected", "msgOutBgSelected"))
+        for pal in palettes:
+            with tempfile.TemporaryDirectory() as d:
+                _, z = self._pack(pal, d)
+                c = w.parse_tdesktop_colors(z.read("colors.tdesktop-theme").decode())
+            chat = pal["hex"]["bg"].lower()
+            self.assertEqual(c["windowBg"].lower(), chat)
+            for shadow, bubble in bubbles:
+                self.assertEqual(c[shadow].lower(), chat, shadow)
+                self.assertNotEqual(c[shadow].lower(), c[bubble].lower(), shadow)
+            for name, value in c.items():
+                if name.startswith("msg") and "Shadow" in name:
+                    self.assertEqual(value.lower(), chat, name)
+                    self.assertTrue(value.startswith("#"))
 
     def test_aliases_still_resolve(self):
         with tempfile.TemporaryDirectory() as d:
