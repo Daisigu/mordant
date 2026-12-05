@@ -1419,16 +1419,33 @@ class Applier:
         if not _HAVE_PIL:
             log("  note: Pillow is missing, icons with embedded bitmaps stay as in %s" % base)
         try:
-            name, dest, status = generate_icon_theme(meta["hex"], meta["slug"], base, dry=self.dry)
+            name, dest, status = generate_icon_theme(
+                meta["hex"], meta["slug"], base, dry=self.dry, force=getattr(self, "force", False))
         except (OSError, RuntimeError) as e:
             log("  ! icon generation failed: %s" % e)
             return
-        log("  %s %s (base %s) %s" % (status, name, base, dest))
+        nfb = 0
+        if not self.dry:
+            try:
+                nfb = int(json.loads((dest / ICON_STAMP).read_text()).get("fallbacks") or 0)
+            except (OSError, ValueError):
+                nfb = 0
+        log("  %s %s (base %s)%s %s" % (status, name, base,
+                                        " +%d app icon(s) from hicolor/pixmaps" % nfb if nfb else "", dest))
+        # Re-applying while already on a Wada theme must not record that name as the revert target.
+        if cur_name.startswith(ICON_PREFIX):
+            prev = (st.get("icons") or {}).get("base") or base
+            self.settings.setdefault("org.gnome.desktop.interface icon-theme", "'%s'" % prev)
         self.gset("org.gnome.desktop.interface", "icon-theme", "'%s'" % name)
+        if not self.dry and cur_name == name and status != "cached":
+            # same theme name: toggle so the shell/dock reloads the new files
+            self.run(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", "'%s'" % base])
+            self.run(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", "'%s'" % name])
         if not self.dry:
             st["icons"] = {"base": base, "theme": name}
             prune_icon_themes({name, cur_name})
-            log("  roll back: wada-theme --revert   (or: gsettings set org.gnome.desktop.interface icon-theme %s)" % cur)
+            log("  roll back: wada-theme --revert   (or: gsettings set org.gnome.desktop.interface icon-theme %s)" %
+                (("'%s'" % ((st.get("icons") or {}).get("base") or base)) if cur_name.startswith(ICON_PREFIX) else cur))
 
     def telegram(self, art, meta):
         src = Path(art) / meta.get("telegram", "telegram.tdesktop-theme")
@@ -1583,12 +1600,14 @@ def meta_for_palette(p):
 # map every colour in its SVGs (and embedded / plain PNGs, with Pillow) onto a
 # duotone ramp of the palette, and write the result as ~/.local/share/icons/
 # Wada-Icons-<slug>.  Symbolic icons are left alone (GTK recolours those itself).
-# The generated theme only contains the recoloured files; everything else
-# (and user overrides in hicolor) resolves through Inherits=<base>,hicolor.
+# The generated theme holds the recoloured base files plus tinted copies of
+# app icons that the base theme does not provide (looked up from installed
+# .desktop files via hicolor and /usr/share/pixmaps).  Everything else, and
+# any leftover hicolor overrides, resolves through Inherits=<base>,hicolor.
 ICON_PREFIX = "Wada-Icons-"
 ICON_KEEP = 3               # generated themes kept on disk (newest first)
 ICON_STAMP = ".wada-icons.json"
-ICON_VERSION = 1
+ICON_VERSION = 2
 _ICON_NAMED = {"white": "#ffffff", "black": "#000000", "gray": "#808080", "grey": "#808080",
                "silver": "#c0c0c0", "red": "#ff0000", "maroon": "#800000", "purple": "#800080",
                "teal": "#008080", "gold": "#ffd700", "orange": "#ffa500", "yellow": "#ffff00",
@@ -1687,10 +1706,12 @@ def _icon_job(job):
             if png is None and _RE_PNG.search(text):
                 return 0                                   # embedded raster, no Pillow: inherit base
             out = tint_svg_text(text, lut, png)
+            Path(dst).parent.mkdir(parents=True, exist_ok=True)
             Path(dst).write_text(out, encoding="utf-8", errors="surrogateescape")
         else:
             if not _HAVE_PIL:
                 return 0
+            Path(dst).parent.mkdir(parents=True, exist_ok=True)
             Path(dst).write_bytes(tint_png_bytes(Path(src).read_bytes(), lut))
         return 1
     except Exception:
@@ -1746,7 +1767,241 @@ def make_index_theme(base_index, base, slug):
     return "\n".join(out) + "\n"
 
 
-def generate_icon_theme(palette_hex, slug, base, dry=False):
+
+def xdg_data_dirs():
+    """XDG data dirs: user first, then XDG_DATA_DIRS or the usual system/flatpak/snap paths."""
+    user = Path(os.environ["XDG_DATA_HOME"]) if os.environ.get("XDG_DATA_HOME") else home() / ".local/share"
+    raw = os.environ.get("XDG_DATA_DIRS")
+    if raw:
+        rest = [Path(p) for p in raw.split(":") if p.strip()]
+    else:
+        rest = [Path("/usr/local/share"), Path("/usr/share"),
+                home() / ".local/share/flatpak/exports/share",
+                Path("/var/lib/flatpak/exports/share"),
+                Path("/var/lib/snapd/desktop")]
+    out, seen = [], set()
+    for d in [user] + rest:
+        d = d.resolve() if d.exists() else d
+        if d not in seen:
+            seen.add(d)
+            out.append(d)
+    return out
+
+
+def desktop_application_dirs():
+    dirs = [d / "applications" for d in xdg_data_dirs()]
+    extra = [home() / ".local/share/applications"]
+    out, seen = [], set()
+    for d in dirs + extra:
+        if d not in seen:
+            seen.add(d)
+            out.append(d)
+    return out
+
+
+def desktop_entry_icon(text):
+    """Icon= from the [Desktop Entry] group (absolute paths included; localization keys ignored)."""
+    in_entry = False
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            in_entry = s == "[Desktop Entry]"
+            continue
+        if in_entry and s.startswith("Icon=") and not s.startswith("Icon["):
+            return s.split("=", 1)[1].strip() or None
+    return None
+
+
+def installed_desktop_icons():
+    """Unique Icon names from installed .desktop files.  Absolute Icon= paths are skipped."""
+    names, seen = [], set()
+    for d in desktop_application_dirs():
+        if not d.is_dir():
+            continue
+        for f in d.glob("*.desktop"):
+            try:
+                text = f.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            icon = desktop_entry_icon(text)
+            if not icon or icon.startswith("/") or icon.startswith("file:"):
+                continue
+            icon = re.sub(r"\.(png|svg|svgz|xpm)$", "", icon, flags=re.I)
+            if icon and icon not in seen:
+                seen.add(icon)
+                names.append(icon)
+    return names
+
+
+def hicolor_roots():
+    roots = [home() / ".local/share/icons/hicolor", home() / ".icons/hicolor"]
+    for d in xdg_data_dirs():
+        roots.append(d / "icons" / "hicolor")
+    out, seen = [], set()
+    for r in roots:
+        key = str(r)
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
+
+
+def pixmap_dirs():
+    dirs = [home() / ".local/share/pixmaps", home() / ".pixmaps"]
+    for d in xdg_data_dirs():
+        dirs.append(d / "pixmaps")
+    out, seen = [], set()
+    for r in dirs:
+        key = str(r)
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
+
+
+def base_theme_icon_names(base_dir):
+    """Icon names the base theme itself provides (non-symbolic svg/png, including symlinks)."""
+    names = set()
+    base_dir = Path(base_dir)
+    for p in base_dir.rglob("*"):
+        if not p.suffix.lower() in (".svg", ".png", ".svgz"):
+            continue
+        rel = str(p.relative_to(base_dir))
+        if _is_symbolic(rel):
+            continue
+        names.add(p.stem)
+    return names
+
+
+def _pixmap_dest_rel(name, src):
+    ext = Path(src).suffix.lower()
+    if ext == ".svg":
+        return "scalable/apps/%s.svg" % name
+    size = None
+    if _HAVE_PIL:
+        try:
+            from PIL import Image
+            with Image.open(src) as im:
+                w, h = im.size
+            if w == h and w > 0:
+                size = w
+        except Exception:
+            size = None
+    if size:
+        return "%dx%d/apps/%s.png" % (size, size, name)
+    return "scalable/apps/%s.png" % name
+
+
+def find_fallback_icons(name, have_base=None):
+    """Locations of an icon the base theme lacks, in hicolor (user first) then pixmaps.
+
+    Returns a list of (dest_relative_path, source_path).  The first file found for
+    a given relative path wins, so a user hicolor override beats the system one.
+    """
+    if have_base is not None and name in have_base:
+        return []
+    found, seen = [], set()
+    for root in hicolor_roots():
+        if not root.is_dir():
+            continue
+        for dirpath, _, files in os.walk(root):
+            for fn in files:
+                stem, ext = os.path.splitext(fn)
+                if stem != name or ext.lower() not in (".png", ".svg", ".svgz"):
+                    continue
+                src = os.path.join(dirpath, fn)
+                rel = os.path.relpath(src, root).replace("\\", "/")
+                if _is_symbolic(rel) or rel in seen:
+                    continue
+                seen.add(rel)
+                found.append((rel, src))
+    if found:
+        return found
+    for d in pixmap_dirs():
+        for ext in (".svg", ".png"):
+            src = d / (name + ext)
+            if src.is_file():
+                return [(_pixmap_dest_rel(name, src), str(src))]
+    return []
+
+
+_ICON_CONTEXT = {
+    "apps": "Applications", "places": "Places", "actions": "Actions",
+    "mimes": "MimeTypes", "devices": "Devices", "categories": "Categories",
+    "status": "Status", "emblems": "Emblems", "emotes": "Emotes",
+    "animations": "Animations", "preferences": "Applications",
+}
+
+
+def icon_dir_spec(rel):
+    """index.theme section for a directory such as 128x128/apps or scalable/apps."""
+    rel = rel.replace("\\", "/").strip("/")
+    context, size_tok = "Applications", None
+    for p in rel.split("/"):
+        if p in _ICON_CONTEXT:
+            context = _ICON_CONTEXT[p]
+        elif p == "scalable" or re.match(r"^\d", p):
+            size_tok = p
+    header = "[%s]\n" % rel
+    if size_tok == "scalable" or size_tok is None:
+        return header + "Size=64\nContext=%s\nType=Scalable\nMinSize=8\nMaxSize=512\n" % context
+    m = re.match(r"^(\d+)(?:x(\d+))?(?:@(\d+)x)?$", size_tok or "")
+    size = int(m.group(1)) if m else 64
+    scale = int(m.group(3) or 1) if m else 1
+    out = header + "Size=%d\nContext=%s\nType=Fixed\n" % (size, context)
+    if scale > 1:
+        out += "Scale=%d\n" % scale
+    return out
+
+
+def add_theme_directories(index_text, rel_dirs):
+    """Append newly used icon directories to Directories= and add their sections."""
+    rel_dirs = [d.replace("\\", "/").strip("/") for d in rel_dirs if d]
+    listed = set()
+    for line in index_text.splitlines():
+        if line.startswith("Directories=") or line.startswith("ScaledDirectories="):
+            listed.update(x.strip() for x in line.split("=", 1)[1].split(",") if x.strip())
+    fresh, seen = [], set()
+    for d in rel_dirs:
+        if d not in listed and d not in seen:
+            seen.add(d)
+            fresh.append(d)
+    if not fresh:
+        return index_text
+    scaled = [d for d in fresh if "@" in d.split("/")[0]]
+    fixed = [d for d in fresh if d not in scaled]
+    lines = index_text.splitlines()
+
+    def append_csv(key, items):
+        if not items:
+            return
+        for i, line in enumerate(lines):
+            if line.startswith(key + "="):
+                sep = "" if line.endswith("=") or line.endswith(",") else ","
+                lines[i] = line + sep + ",".join(items)
+                return
+        lines.append("%s=%s" % (key, ",".join(items)))
+
+    append_csv("Directories", fixed)
+    append_csv("ScaledDirectories", scaled)
+    body = "\n".join(lines).rstrip() + "\n\n"
+    for d in fresh:
+        body += icon_dir_spec(d) + "\n"
+    return body
+
+
+def collect_fallback_jobs(base_dir, dest_root, lut):
+    """Jobs and destination directories for app icons missing from the base theme."""
+    have = base_theme_icon_names(base_dir)
+    jobs, dirs = [], set()
+    for name in installed_desktop_icons():
+        for rel, src in find_fallback_icons(name, have):
+            jobs.append((src, str(Path(dest_root) / rel), lut))
+            dirs.add(str(Path(rel).parent).replace("\\", "/"))
+    return jobs, dirs
+
+
+def generate_icon_theme(palette_hex, slug, base, dry=False, force=False):
     """Build (or reuse) ~/.local/share/icons/Wada-Icons-<slug>.  Returns (name, dir, status)."""
     base_dir = find_icon_theme(base)
     if not base_dir:
@@ -1755,7 +2010,7 @@ def generate_icon_theme(palette_hex, slug, base, dry=False):
     dest = home() / ".local/share/icons" / name
     sig = icon_palette_hash(palette_hex, base, base_dir)
     stamp = dest / ICON_STAMP
-    if stamp.exists():
+    if not force and stamp.exists():
         try:
             if json.loads(stamp.read_text()).get("sig") == sig:
                 return name, dest, "cached"
@@ -1793,6 +2048,8 @@ def generate_icon_theme(palette_hex, slug, base, dry=False):
                 links.append((rel, os.readlink(full), False))
             else:
                 jobs.append((full, str(tmp / rel), lut))
+    fb_jobs, fb_dirs = collect_fallback_jobs(base_dir, tmp, lut)
+    jobs.extend(fb_jobs)
     import multiprocessing
     nproc = max(1, min(8, os.cpu_count() or 1))
     if len(jobs) > 200 and nproc > 1:
@@ -1816,9 +2073,11 @@ def generate_icon_theme(palette_hex, slug, base, dry=False):
         link = tmp / rel
         if link.is_symlink() and not is_dir and not link.exists():
             link.unlink()
-    (tmp / "index.theme").write_text(make_index_theme((base_dir / "index.theme").read_text(), base, slug))
+    index = make_index_theme((base_dir / "index.theme").read_text(), base, slug)
+    (tmp / "index.theme").write_text(add_theme_directories(index, fb_dirs))
     stamp_t = tmp / ICON_STAMP
     stamp_t.write_text(json.dumps({"sig": sig, "base": base, "slug": slug, "files": made, "links": kept,
+                                   "fallbacks": len(fb_jobs),
                                    "ts": time.strftime("%Y-%m-%d %H:%M:%S")}))
     if dest.exists():
         shutil.rmtree(dest)
@@ -2313,7 +2572,8 @@ def parse_args(argv):
     ap.add_argument("--list-targets", action="store_true", help="print which targets a run would apply, and exit")
     ap.add_argument("--init-config", action="store_true", help="write a commented example config to ~/.config/wada-theme/config.toml")
     ap.add_argument("--save", metavar="NAME", help="snapshot the currently applied theme as a named preset")
-    ap.add_argument("--force", action="store_true", help="overwrite an existing preset or config file")
+    ap.add_argument("--force", action="store_true",
+                    help="overwrite an existing preset or config file; also regenerate a cached icon theme")
     ap.add_argument("--icons", action="store_true",
                     help="also recolour the icon theme to the palette (opt-in target; roll back with --revert)")
     ap.add_argument("--icons-off", action="store_true",
@@ -2394,6 +2654,7 @@ def main(argv=None):
     print_palette(meta, verbose=False)
     ap = Applier(dry=args.dry_run)
     ap.no_open = args.no_open or not cfg.telegram_auto_open
+    ap.force = args.force
     ap.apply(art, targets, st)
     if not args.dry_run:
         if any(t in targets for t in DESKTOP_TARGETS):

@@ -9,6 +9,21 @@ import test_apply
 
 PAL = w.derive_color_palette("#e85c0c")["hex"]
 
+def rounded_png(size=32, rgb=(40, 120, 220), shadow=True):
+    """Opaque rounded square on a transparent canvas, optional semi-transparent shadow."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    m = size // 8
+    if shadow:
+        draw.rounded_rectangle((m + 2, m + 2, size - m + 2, size - m + 2), radius=size // 5, fill=(0, 0, 0, 80))
+    draw.rounded_rectangle((m, m, size - m, size - m), radius=size // 5, fill=rgb + (255,))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
+
+
+
 
 def png_b64(color=(40, 120, 220, 255)):
     from PIL import Image
@@ -84,15 +99,22 @@ class Fixture:
 class Generate(Fixture, unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.old = os.environ.get("HOME")
+        self.old = {k: os.environ.get(k) for k in ("HOME", "XDG_DATA_HOME", "XDG_DATA_DIRS")}
         os.environ["HOME"] = self.tmp.name
-        self.icons = Path(self.tmp.name) / ".local/share/icons"
+        share = Path(self.tmp.name) / ".local/share"
+        os.environ["XDG_DATA_HOME"] = str(share)
+        os.environ["XDG_DATA_DIRS"] = str(Path(self.tmp.name) / "usr/share")
+        self.icons = share / "icons"
         self.base = self.make_base(self.icons)
         (self.icons / "hicolor/128x128/apps").mkdir(parents=True)
         (self.icons / "hicolor/128x128/apps/grok-bot.png").write_bytes(b"mine")
 
     def tearDown(self):
-        os.environ["HOME"] = self.old
+        for k, v in self.old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         self.tmp.cleanup()
 
     def test_generated_layout(self):
@@ -144,13 +166,91 @@ class Generate(Fixture, unittest.TestCase):
         self.assertEqual(w.current_icon_base("'WhiteSur'", {}, cfg), "Papirus-Dark")
 
 
+
+    def test_fallback_hicolor_and_pixmaps(self):
+        apps = Path(self.tmp.name) / ".local/share/applications"
+        apps.mkdir(parents=True)
+        (apps / "extra.desktop").write_text("[Desktop Entry]\nName=Extra\nIcon=extra-app\n")
+        (apps / "cursor.desktop").write_text("[Desktop Entry]\nName=Cursor\nIcon=co.anysphere.cursor\n")
+        (apps / "skip-me.desktop").write_text("[Desktop Entry]\nName=Abs\nIcon=/opt/abs.png\n")
+        (apps / "already.desktop").write_text("[Desktop Entry]\nName=App\nIcon=app\n")  # already in Base
+        user = self.icons / "hicolor"
+        (user / "48x48/apps").mkdir(parents=True)
+        (user / "128x128/apps").mkdir(parents=True, exist_ok=True)
+        (user / "48x48/apps/extra-app.png").write_bytes(rounded_png(48))
+        (user / "128x128/apps/extra-app.png").write_bytes(rounded_png(128))
+        # system hicolor: same rel path should lose to the user file; a new size should be kept
+        sys_hi = Path(self.tmp.name) / "usr/share/icons/hicolor"
+        (sys_hi / "48x48/apps").mkdir(parents=True)
+        (sys_hi / "64x64/apps").mkdir(parents=True)
+        (sys_hi / "48x48/apps/extra-app.png").write_bytes(rounded_png(48, rgb=(255, 0, 0)))
+        (sys_hi / "64x64/apps/extra-app.png").write_bytes(rounded_png(64))
+        pix = Path(self.tmp.name) / "usr/share/pixmaps"
+        pix.mkdir(parents=True)
+        pix.joinpath("co.anysphere.cursor.png").write_bytes(rounded_png(96))
+
+        name, dest, status = w.generate_icon_theme(PAL, "color-e85c0c", "Base")
+        self.assertEqual(status, "generated")
+        for size in (48, 64, 128):
+            self.assertTrue((dest / ("%dx%d/apps/extra-app.png" % (size, size))).exists(), size)
+        # user 48x48 won: not the red system file (luma of red != luma of blue, so tinted bytes differ)
+        user_tinted = w.tint_png_bytes(rounded_png(48), w.icon_lut(PAL))
+        self.assertEqual((dest / "48x48/apps/extra-app.png").read_bytes(), user_tinted)
+        self.assertTrue((dest / "96x96/apps/co.anysphere.cursor.png").exists())
+        self.assertFalse(list(dest.rglob("abs.png")))
+        # Base already has app.svg: do not also plant a hicolor copy
+        self.assertFalse(list((dest / "48x48").rglob("app.*")) if (dest / "48x48").exists() else [])
+        idx = (dest / "index.theme").read_text()
+        self.assertIn("128x128/apps", idx)
+        self.assertIn("[128x128/apps]", idx)
+        self.assertIn("Context=Applications", idx)
+        self.assertIn("Inherits=Base,hicolor", idx)
+        stamp = json.loads((dest / w.ICON_STAMP).read_text())
+        self.assertGreaterEqual(stamp["fallbacks"], 4)   # 3 extra-app sizes + cursor
+
+    def test_fallback_preserves_rounded_alpha(self):
+        raw = rounded_png(64)
+        from PIL import Image
+        src_a = Image.open(io.BytesIO(raw)).getchannel("A")
+        out = w.tint_png_bytes(raw, w.icon_lut(PAL))
+        dst = Image.open(io.BytesIO(out)).convert("RGBA")
+        self.assertEqual(dst.getchannel("A").tobytes(), src_a.tobytes())
+        self.assertEqual(dst.getpixel((0, 0))[3], 0)
+        self.assertEqual(dst.getpixel((32, 32))[3], 255)
+        # the opaque centre was recoloured
+        self.assertNotEqual(dst.getpixel((32, 32))[:3], (40, 120, 220))
+
+    def test_force_regenerates_cache(self):
+        w.generate_icon_theme(PAL, "x", "Base")
+        self.assertEqual(w.generate_icon_theme(PAL, "x", "Base")[2], "cached")
+        self.assertEqual(w.generate_icon_theme(PAL, "x", "Base", force=True)[2], "generated")
+
+    def test_desktop_icon_parser(self):
+        self.assertEqual(w.desktop_entry_icon("[Desktop Entry]\nIcon=grok-bot\n"), "grok-bot")
+        self.assertEqual(w.desktop_entry_icon("[Desktop Entry]\nIcon[fr]=x\nIcon=co.anysphere.cursor\n"),
+                         "co.anysphere.cursor")
+        self.assertIsNone(w.desktop_entry_icon("[Desktop Action w]\nIcon=nope\n"))
+        self.assertNotIn("/opt/abs.png", w.installed_desktop_icons())
+
+
 class IconsCli(unittest.TestCase):
     _A = test_apply.ApplyRevert
     tearDown, run_cli, gs = _A.tearDown, _A.run_cli, _A.gs
 
     def setUp(self):
         self._A.setUp(self)
+        self._xdg = {k: os.environ.get(k) for k in ("XDG_DATA_HOME", "XDG_DATA_DIRS")}
+        os.environ["XDG_DATA_HOME"] = str(self.home / ".local/share")
+        os.environ["XDG_DATA_DIRS"] = str(self.home / "usr/share")
         Fixture().make_base(self.home / ".local/share/icons", "orig")
+
+    def tearDown(self):
+        for k, v in self._xdg.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        self._A.tearDown(self)
 
     ICON = ("org.gnome.desktop.interface", "icon-theme")
 
@@ -220,6 +320,19 @@ class IconsCli(unittest.TestCase):
         out = self.run_cli("--color", "#e85c0c", "--only", "icons")
         self.assertIn("not found", out)
         self.assertFalse((self.stub / "gs_org.gnome.desktop.interface_icon-theme").exists())   # never set
+
+    def test_cli_tints_hicolor_fallback(self):
+        apps = self.home / ".local/share/applications"
+        apps.mkdir(parents=True)
+        (apps / "grok-bot.desktop").write_text("[Desktop Entry]\nName=Grok Bot\nIcon=grok-bot\n")
+        (self.home / ".local/share/icons/hicolor/128x128/apps").mkdir(parents=True)
+        (self.home / ".local/share/icons/hicolor/128x128/apps/grok-bot.png").write_bytes(rounded_png(128))
+        self.run_cli("--color", "#e85c0c", "--only", "icons")
+        dest = self.home / ".local/share/icons/Wada-Icons-color-e85c0c"
+        self.assertTrue((dest / "128x128/apps/grok-bot.png").exists())
+        self.assertIn("128x128/apps", (dest / "index.theme").read_text())
+        self.assertIn("from hicolor/pixmaps", self.run_cli("--color", "#e85c0c", "--only", "icons", "--force"))
+
 
 
 if __name__ == "__main__":
