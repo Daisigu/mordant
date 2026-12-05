@@ -66,9 +66,11 @@ mordant 2.0 doctor
         -> gnome-extensions enable user-theme@gnome-shell-extensions.gcampax.github.com
   MISS  adw-gtk3 GTK3 theme    not installed
         -> mordant --install-adw-gtk3   or: sudo dnf install adw-gtk3-theme
-  ...
+  ----  optional apps missing: Alacritty, foot, Cursor / Grok Build, …  (mordant doctor --verbose)
 a plain run would apply: kitty, code, wallpaper, gtk, shell, accent, telegram
 ```
+
+Optional terminals / editors / Telegram that are not installed are collapsed into one summary line; pass `--verbose` / `-v` to list each with its distro-specific install hint.
 
 `mordant setup` walks the same detections and writes `config.toml` with **explicit paths** (wallpaper folder, terminal configs, editor CLI and settings dirs, Telegram path, shell base) and the list of targets you chose. Interactive by default; `--yes` accepts every detected default. It keeps keys it does not own (`source`, `default_preset`, `[icons]`, …) and saves the previous file as `config.toml.bak`.
 
@@ -141,7 +143,7 @@ mordant --save my-fav
 # ---- paths: anything detected can be overridden --------------------------------
 # [paths]
 # pictures = "~/Pictures"          # default: XDG_PICTURES_DIR
-# presets_dir = "~/src/mordant/presets"   # extra place `--save` also writes to
+# presets_dir = "~/mordant-presets"       # optional extra --save destination (not the install tree)
 
 # [wallpaper]
 # dir = "~/Pictures/Wallpapers"    # full path wins over pictures + subfolder
@@ -177,6 +179,7 @@ mordant --save my-fav
 # [icons]                          # opt-in: recolour the icon theme to the palette
 # enabled = false                  # true = plain runs include the icons target (or use --icons)
 # base = "auto"                    # theme to recolour: "auto" = the one in use, or e.g. "Papirus-Dark"
+# edit_user_desktop = false        # true = backed-up edit of your .desktop files with absolute Icon=
 ```
 
 - A key you set always beats detection. `[wallpaper] dir` beats `[paths] pictures` + `subfolder`.
@@ -220,12 +223,12 @@ The capsule wallpaper is unchanged; it takes its gradient from the generated ANS
 
 ## Presets
 
-Built-in snapshots live in `presets/<name>/`; `--preset` copies those files as-is.
+Built-in snapshots ship read-only under the install tree's `presets/<name>/`. `--preset` applies GTK / terminal / wallpaper / Telegram files from the snapshot; the **GNOME Shell theme is rebuilt** from this machine's live base + the preset palette (so a Yaru-era copy never sticks on Adwaita).
 
 - **`deep-slate`** — the original Wada Deep Slate look (teal accent, Deep Slate Green background).
 - **`c309-violet-blue`** — combination 309: Golden Yellow, Apricot Orange, Violet Blue, Vandar Poel's Blue.
 
-`mordant --save NAME` stores whatever is applied now under `$XDG_DATA_HOME/mordant/presets/` (and `[paths] presets_dir`, if set). Generated palettes also appear in `…/palettes/` and can be re-applied with `--preset`.
+`mordant --save NAME` stores whatever is applied now under `$XDG_DATA_HOME/mordant/presets/` only. `[paths] presets_dir` may add one extra **user** export directory; it is refused if it points into the mordant install/source tree. Generated palettes also appear in `…/palettes/` and can be re-applied with `--preset`.
 
 ## How it works
 
@@ -233,9 +236,9 @@ Built-in snapshots live in `presets/<name>/`; `--preset` copies those files as-i
 - **Editors** — one generic extension `mordant.mordant-palette` (last 20 themes, version bump) installed into every selected profile of every detected editor; `workbench.colorTheme` / `preferredDarkColorTheme` set in each profile's `settings.json`, other keys untouched. The pre-rename extension is uninstalled after the new one is in. Reload the window yourself.
 - **Wallpaper** — overlapping rounded capsules on the dark background; the gradient comes from the ANSI and accent colours.
 - **GTK3 / GTK4 / libadwaita** — `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `adw-gtk3-dark` when installed.
-- **GNOME Shell** — the base theme (Yaru-dark dir or the gresource) recoloured plus overrides, installed under the user themes dir and activated through the user-theme extension.
+- **GNOME Shell** — the base theme (Yaru-dark dir or the gresource) recoloured plus overrides (greys by lightness, accent/state colours by nearest palette role), installed under the user themes dir and activated through the user-theme extension. Always rebuilt on apply from the live base when the palette has colours.
 - **Accent** — nearest of GNOME's named accents (GNOME 47+).
-- **Telegram Desktop** — a `.tdesktop-theme` (official night-theme keys, plain background, message-bubble shadows matched to the bubbles) written to `$XDG_DATA_HOME/mordant/telegram/mordant-<slug>.tdesktop-theme` and opened in the client so you only press Apply. `tdata` is never touched.
+- **Telegram Desktop** — a `.tdesktop-theme` (official night-theme keys, plain background, message-bubble shadows matched to the bubbles) written to `$XDG_DATA_HOME/mordant/telegram/mordant-<slug>.tdesktop-theme` and opened in the client so you only press Apply. If no Telegram binary is found, the file is handed to `xdg-open`. `tdata` is never touched.
 
 ## Revert, backups, uninstall
 
@@ -243,14 +246,24 @@ Every apply copies the previous files to `$XDG_DATA_HOME/mordant/backups/<timest
 
 ## Coming from wada-theme
 
-The project used to be called `wada-theme`. On first run (or `./install.sh`) mordant moves `~/.config/wada-theme` and `~/.local/share/wada-theme` (state, presets, backups, history, config) to the new names and renames Telegram files to `mordant-<slug>`; the `wada-theme` command stays as a deprecated alias that prints a note. Themes already on disk keep working, and the old editor extension is removed once the new one is installed.
+The project used to be called `wada-theme`. On first run (or `./install.sh`) mordant moves `~/.config/wada-theme` and `~/.local/share/wada-theme` (state, presets, backups, history, config) to the new names and renames Telegram files to `mordant-<slug>`; leftover `Wada-*` shell/icon themes and `wada-*.toml` Alacritty files are renamed onto the Mordant-* / mordant-* prefixes in one migration path. The `wada-theme` command stays as a deprecated alias that prints a note. Themes already on disk keep working, and the old editor extension is removed once the new one is installed.
+
+### Updating an existing install
+
+```bash
+git pull
+./install.sh                 # refreshes $XDG_DATA_HOME/mordant/app and the ~/.local/bin link
+mordant doctor               # optional: see what this machine still needs
+```
+
+Your config, state, backups and user presets under `$XDG_DATA_HOME/mordant/` are kept. Re-apply the current look with `mordant --current` if you want shell/icons rebuilt with the new logic.
 
 ## Limitations
 
-- Open GTK apps need a restart to pick up colours; reload the editor window; Telegram waits for you to press Apply.
+- Open GTK apps need a restart to pick up colours; reload the editor window; Telegram waits for you to press Apply (or opens via `xdg-open` when no client binary is found).
 - Chromium / Chrome follow the GTK colours only in GTK mode (*Settings → Appearance → Use GTK*); custom Chrome themes override them.
-- Shell recolouring of the stock Adwaita theme maps greys by lightness; the Yaru semantic colours (warning, success) stay as the base defines them.
-- Icons in XPM format and `Icon=` files that do not exist cannot be tinted (listed by `audit-icons`).
+- Shell recolouring maps Yaru/Adwaita greys by lightness and accent/state colours onto the nearest palette role; a few exotic base colours may still pass through.
+- XPM icons are tinted when Pillow is installed (re-encoded as PNG); without Pillow they are skipped and `doctor` notes it. Missing `Icon=` files cannot be tinted (listed by `audit-icons`).
 
 ## Credits and licence
 
@@ -258,8 +271,14 @@ The colour data in `data/colors.json` comes from [mattdesl/dictionary-of-colour-
 
 MIT-licensed (see [LICENSE](LICENSE)); the MIT notice for the colour dataset is included there.
 
+## Layout
+
+The CLI is a Python package under `mordant/` (`python -m mordant` or `./run.py`). `install.sh` copies the package plus `templates/`, `presets/` and `data/` into `$XDG_DATA_HOME/mordant/app` and links `~/.local/bin/mordant`.
+
 ## Tests
 
 ```bash
 python3 -m unittest discover tests
 ```
+
+Tests use a shared fake-HOME harness (`tests/harness.py`) with a stub-only `PATH` and `MORDANT_TEST=1`. Mordant refuses to run mutating tools if `HOME` is not under a temp dir or if real `gsettings` / editor / Telegram binaries are on `PATH`.
