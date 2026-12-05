@@ -10,6 +10,12 @@ import mordant as w
 import branding as B
 
 
+class Version(unittest.TestCase):
+    def test_package_version_is_1_0_0(self):
+        self.assertEqual(w.VERSION, "1.0.0")
+        self.assertEqual(w.__version__, "1.0.0")
+
+
 class Safety(unittest.TestCase):
     def test_guard_rejects_real_home_and_real_gsettings(self):
         from mordant.safety import SafetyError, assert_safe_home, assert_stub_path

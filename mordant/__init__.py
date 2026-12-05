@@ -15,6 +15,7 @@ import types
 from . import _app as _impl
 from . import runtime
 from .icons import bundle as _icons
+from .paths import VERSION
 
 # Names tests (and callers) assign on the package that must hit _app.
 _MUTABLE = {"_CONFIG", "EXTRA_DATA_DIRS"}
@@ -48,4 +49,5 @@ _mod.__doc__ = __doc__
 _mod.__spec__ = __spec__
 _mod._impl = _impl
 _mod._MUTABLE = _MUTABLE
+_mod.__version__ = VERSION
 sys.modules[__name__] = _mod

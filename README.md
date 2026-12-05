@@ -56,7 +56,7 @@ Tested in fake-HOME scenarios that mimic an Ubuntu-like box (Yaru, Cursor, Alacr
 
 ```text
 $ mordant doctor
-mordant 2.0 doctor
+mordant 1.0.0 doctor
   config  ~/.config/mordant/config.toml
   data    ~/.local/share/mordant
   distro  Fedora Linux 41 (fedora)
