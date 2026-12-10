@@ -229,7 +229,8 @@ def main(argv=None):
         log("icons only: using the current palette (%s)" % args.preset)
     snapshot = False
     p = None
-    if args.preset is not None and not override:
+    custom_size = args.size or args.phone
+    if args.preset is not None and not override and not custom_size:
         name = args.preset or cfg.default_preset
         if not name:
             sys.exit("no preset name given and default_preset is not set in the config file")
@@ -238,6 +239,22 @@ def main(argv=None):
             sys.exit("unknown preset %r (available: %s)" % (name, ", ".join(list_presets())))
         meta = json.loads((art / "preset.json").read_text())
         snapshot = True
+    elif args.preset is not None and custom_size:
+        name = args.preset or cfg.default_preset
+        if not name:
+            sys.exit("no preset name given and default_preset is not set in the config file")
+        found = find_artifact(name)
+        if not found:
+            sys.exit("unknown preset %r (available: %s)" % (name, ", ".join(list_presets())))
+        base = json.loads((found / "preset.json").read_text())
+        if "hex" not in base:
+            sys.exit("preset %r has no palette colours to adjust" % name)
+        p = palette_from_meta(base)
+        if args.preview or args.dry_run:
+            art = Path(os.environ.get("TMPDIR", "/tmp")) / ("%s-preview-%s" % (B.APP_NAME, p["slug"]))
+        else:
+            art = data_dir() / "palettes" / p["slug"]
+        snapshot = False
     else:
         if args.preset is not None:
             name = args.preset or cfg.default_preset
