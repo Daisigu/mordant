@@ -81,6 +81,82 @@ class Palettes(unittest.TestCase):
         for x0, y0, x1, y1, _ in a:
             self.assertTrue(0 <= x0 < x1 <= 3120 and 0 <= y0 < y1 <= 2080)
 
+    def test_wallpaper_portrait_orientation(self):
+        """Portrait wallpapers (height > width) should use wide capsules spanning most of width."""
+        p = w.deep_slate_palette()
+        caps = w.wallpaper_layout(p, 1, (1080, 2340))
+        self.assertTrue(len(caps) > 0)
+        for x0, y0, x1, y1, _ in caps:
+            self.assertTrue(0 <= x0 < x1 <= 1080, f"x coords {x0}, {x1} outside portrait width 1080")
+            self.assertTrue(0 <= y0 < y1 <= 2340, f"y coords {y0}, {y1} outside portrait height 2340")
+            width = x1 - x0
+            # Capsules should be wide (spanning most of screen width)
+            self.assertGreater(width, 1080 * 0.5, "portrait capsules should span at least 50% of width")
+    
+    def test_wallpaper_portrait_uses_fewer_wider_capsules(self):
+        """Portrait should use 4-5 pill-shaped capsules spanning 75-90% width."""
+        p = w.deep_slate_palette()
+        caps = w.wallpaper_layout(p, 1, (1080, 2340))
+        self.assertIn(len(caps), [4, 5], f"portrait should have 4-5 capsules, got {len(caps)}")
+        
+        # All capsules must share identical x coordinates (perfectly centered)
+        x0_values = set(cap[0] for cap in caps)
+        x1_values = set(cap[2] for cap in caps)
+        self.assertEqual(len(x0_values), 1, f"all capsules must have same x0, got {x0_values}")
+        self.assertEqual(len(x1_values), 1, f"all capsules must have same x1, got {x1_values}")
+        
+        for x0, y0, x1, y1, _ in caps:
+            width = x1 - x0
+            height = y1 - y0
+            # Capsules should span roughly 75-90% of screen width (1080px)
+            self.assertGreater(width, 1080 * 0.70, f"capsule width {width} too narrow")
+            self.assertLess(width, 1080 * 0.95, f"capsule width {width} too wide")
+            # Pill shape: height should be 1/4 to 1/3 of width
+            aspect = height / width
+            self.assertGreater(aspect, 0.20, f"capsule too flat: height/width={aspect:.2f}")
+            self.assertLess(aspect, 0.40, f"capsule too tall: height/width={aspect:.2f}")
+            # Fully inside screen with margins
+            self.assertGreater(x0, 0, f"capsule left edge {x0} outside screen")
+            self.assertLess(x1, 1080, f"capsule right edge {x1} outside screen")
+            self.assertGreater(y0, 0, f"capsule top edge {y0} outside screen")
+            self.assertLess(y1, 2340, f"capsule bottom edge {y1} outside screen")
+        
+        # Verify centered
+        x0 = caps[0][0]
+        x1 = caps[0][2]
+        center_x = (x0 + x1) / 2
+        screen_center = 1080 / 2
+        self.assertAlmostEqual(center_x, screen_center, delta=1.0, 
+                               msg=f"capsules not centered: {center_x} vs {screen_center}")
+
+    def test_wallpaper_landscape_orientation(self):
+        """Landscape wallpapers (width > height) should be mostly vertical but allow 30% horizontal."""
+        p = w.deep_slate_palette()
+        vertical_count = 0
+        horizontal_count = 0
+        for seed in range(1, 101):
+            caps = w.wallpaper_layout(p, seed, (3120, 2080))
+            self.assertTrue(len(caps) > 0)
+            for x0, y0, x1, y1, _ in caps:
+                self.assertTrue(0 <= x0 < x1 <= 3120)
+                self.assertTrue(0 <= y0 < y1 <= 2080)
+            width = caps[0][2] - caps[0][0]
+            height = caps[0][3] - caps[0][1]
+            if height > width:
+                vertical_count += 1
+            else:
+                horizontal_count += 1
+        self.assertGreater(vertical_count, horizontal_count, "landscape should be mostly vertical")
+        self.assertGreater(horizontal_count, 0, "landscape should sometimes be horizontal")
+        self.assertAlmostEqual(horizontal_count / 100, 0.3, delta=0.15)
+    
+    def test_wallpaper_landscape_seed_determinism(self):
+        """Same seed produces identical landscape layout."""
+        p = w.deep_slate_palette()
+        a = w.wallpaper_layout(p, 42, (3120, 2080))
+        b = w.wallpaper_layout(p, 42, (3120, 2080))
+        self.assertEqual(a, b, "same seed must produce identical layout")
+
 
 if __name__ == "__main__":
     unittest.main()

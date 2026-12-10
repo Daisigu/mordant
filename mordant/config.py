@@ -16,6 +16,23 @@ from . import detect as D
 from . import runtime
 from .paths import OPT_IN_TARGETS, TARGETS, home, log
 
+
+def parse_size(size_str):
+    """Parse WIDTHxHEIGHT format, raise SystemExit on invalid input."""
+    if not size_str or 'x' not in size_str:
+        raise SystemExit("size must be in WIDTHxHEIGHT format, e.g. 1080x2340")
+    parts = size_str.split('x', 1)
+    if len(parts) != 2:
+        raise SystemExit("size must be in WIDTHxHEIGHT format, e.g. 1080x2340")
+    try:
+        w, h = int(parts[0]), int(parts[1])
+        if w < 16 or h < 16:
+            raise ValueError
+        return (w, h)
+    except (TypeError, ValueError):
+        raise SystemExit("size width and height must be integers >= 16")
+
+
 # ----------------------------------------------------------------- config
 # ~/.config/mordant/config.toml  (CLI flags always win)
 
@@ -48,8 +65,8 @@ EXAMPLE_CONFIG = """# mordant configuration
 # [wallpaper]
 # dir = "~/Pictures/Wallpapers"    # full path wins over pictures + subfolder
 # subfolder = "Wallpapers"
-# width = 3120
-# height = 2080
+# width = 3120                      # desktop default; portrait (height > width) uses horizontal capsules
+# height = 2080                     # CLI: --size WIDTHxHEIGHT or --phone (1080x2340)
 
 # [terminal.alacritty]
 # config = "~/.config/alacritty/alacritty.toml"

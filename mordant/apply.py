@@ -216,6 +216,10 @@ class Applier:
     def wallpaper(self, art, meta):
         dst = wall_dir() / meta["wallpaper_name"]
         self.copy(art / meta["wallpaper"], dst)
+        log("  wallpaper written to %s" % dst)
+        if getattr(self, "phone_mode", False):
+            log("  phone mode: not applying to GNOME desktop background")
+            return
         uri = "file://" + str(dst)
         for key in ("picture-uri", "picture-uri-dark"):
             self.gset("org.gnome.desktop.background", key, "'%s'" % uri)
