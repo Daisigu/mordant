@@ -226,11 +226,13 @@ def capsule_colors(p, n, rng):
 
 
 def wallpaper_layout(p, seed, size):
-    """Deterministic list of capsules (x0, y0, x1, y1, colour), draw order last->first."""
+    """Deterministic list of capsules (x0, y0, x1, y1, colour), draw order last->first.
+    Portrait (height > width) uses horizontal capsules, landscape uses vertical."""
     rng = random.Random(seed)
     W, H = size
     n = rng.randint(8, 12)
-    horizontal = rng.random() < 0.3
+    portrait = H > W
+    horizontal = portrait or (rng.random() < 0.3 if W == H else False)
     cols = capsule_colors(p, n, rng)
     if horizontal:
         W, H = H, W

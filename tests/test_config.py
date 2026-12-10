@@ -110,6 +110,24 @@ class LoadConfig(unittest.TestCase):
         self.assertEqual(cfg.wallpaper_dir, "~/pics")
         self.assertEqual(cfg.wallpaper_size, (800, 600))
 
+    def test_parse_size_flag(self):
+        """Test parsing --size flag in WIDTHxHEIGHT format."""
+        self.assertEqual(w.parse_size("1080x2340"), (1080, 2340))
+        self.assertEqual(w.parse_size("3120x2080"), (3120, 2080))
+        self.assertEqual(w.parse_size("1920x1080"), (1920, 1080))
+        with self.assertRaises(SystemExit):
+            w.parse_size("invalid")
+        with self.assertRaises(SystemExit):
+            w.parse_size("1080")
+        with self.assertRaises(SystemExit):
+            w.parse_size("1080x")
+        with self.assertRaises(SystemExit):
+            w.parse_size("x2340")
+        with self.assertRaises(SystemExit):
+            w.parse_size("0x0")
+        with self.assertRaises(SystemExit):
+            w.parse_size("10x10")
+
     def test_unknown_target_in_file(self):
         self.path.write_text("disabled = [\"nope\"]\n")
         cfg = w.load_config(self.path)             # a stale target name is warned about, never fatal

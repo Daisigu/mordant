@@ -116,6 +116,10 @@ def parse_args(argv):
     ap.add_argument("--icons-off", action="store_true",
                     help="switch back from the generated icon theme to the original one")
     ap.add_argument("--no-open", action="store_true", help="do not open the Telegram theme after writing it")
+    ap.add_argument("--size", metavar="WIDTHxHEIGHT",
+                    help="wallpaper resolution in WIDTHxHEIGHT format, e.g. 1080x2340 (overrides config)")
+    ap.add_argument("--phone", action="store_true",
+                    help="generate phone wallpaper: 1080x2340 portrait PNG to XDG_PICTURES_DIR, no GNOME apply")
     ap.add_argument("--status", action="store_true", help="show the current palette and recent history")
     ap.add_argument("--version", action="version", version="%s %s" % (B.APP_NAME, VERSION))
     return ap.parse_args(argv)
@@ -161,6 +165,11 @@ def main(argv=None):
     if args.install_adw_gtk3:
         return install_adw_gtk3()
     cfg = load_config()
+    if args.size:
+        from .config import parse_size
+        cfg.wallpaper_size = parse_size(args.size)
+    if args.phone:
+        cfg.wallpaper_size = (1080, 2340)
     if args.command == "setup":
         return setup_config(yes=args.yes)
     if args.command == "doctor":
@@ -200,6 +209,8 @@ def main(argv=None):
             log("%3d  %s  %s" % (n, " ".join(sw(c["hex"], 3) for c in cols), ", ".join(c["name"] for c in cols)))
         return 0
     st = ensure_state()
+    if args.phone and not args.only:
+        args.only = "wallpaper"
     targets = resolve_targets(args, cfg, icons_follow=icons_follow_palette())
     override = _override_requested(args)
     if args.current and args.preset is None and (st.get("current") or {}).get("slug"):
@@ -271,6 +282,7 @@ def main(argv=None):
     ap = Applier(dry=args.dry_run)
     ap.no_open = args.no_open or not cfg.telegram_auto_open
     ap.force = args.force
+    ap.phone_mode = args.phone
     ap.apply(art, targets, st)
     if not args.dry_run:
         if args.current and not override:

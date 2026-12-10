@@ -81,6 +81,30 @@ class Palettes(unittest.TestCase):
         for x0, y0, x1, y1, _ in a:
             self.assertTrue(0 <= x0 < x1 <= 3120 and 0 <= y0 < y1 <= 2080)
 
+    def test_wallpaper_portrait_orientation(self):
+        """Portrait wallpapers (height > width) should use horizontal capsules."""
+        p = w.deep_slate_palette()
+        caps = w.wallpaper_layout(p, 1, (1080, 2340))
+        self.assertTrue(len(caps) > 0)
+        for x0, y0, x1, y1, _ in caps:
+            self.assertTrue(0 <= x0 < x1 <= 1080, f"x coords {x0}, {x1} outside portrait width 1080")
+            self.assertTrue(0 <= y0 < y1 <= 2340, f"y coords {y0}, {y1} outside portrait height 2340")
+            width = x1 - x0
+            height = y1 - y0
+            self.assertGreater(width, height, "portrait capsules should be wider than tall (horizontal)")
+
+    def test_wallpaper_landscape_orientation(self):
+        """Landscape wallpapers (width > height) should use vertical capsules."""
+        p = w.deep_slate_palette()
+        caps = w.wallpaper_layout(p, 1, (3120, 2080))
+        self.assertTrue(len(caps) > 0)
+        for x0, y0, x1, y1, _ in caps:
+            self.assertTrue(0 <= x0 < x1 <= 3120)
+            self.assertTrue(0 <= y0 < y1 <= 2080)
+            width = x1 - x0
+            height = y1 - y0
+            self.assertGreater(height, width, "landscape capsules should be taller than wide (vertical)")
+
 
 if __name__ == "__main__":
     unittest.main()
