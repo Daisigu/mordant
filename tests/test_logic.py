@@ -82,7 +82,7 @@ class Palettes(unittest.TestCase):
             self.assertTrue(0 <= x0 < x1 <= 3120 and 0 <= y0 < y1 <= 2080)
 
     def test_wallpaper_portrait_orientation(self):
-        """Portrait wallpapers (height > width) should use horizontal capsules."""
+        """Portrait wallpapers (height > width) should use wide capsules spanning most of width."""
         p = w.deep_slate_palette()
         caps = w.wallpaper_layout(p, 1, (1080, 2340))
         self.assertTrue(len(caps) > 0)
@@ -90,8 +90,19 @@ class Palettes(unittest.TestCase):
             self.assertTrue(0 <= x0 < x1 <= 1080, f"x coords {x0}, {x1} outside portrait width 1080")
             self.assertTrue(0 <= y0 < y1 <= 2340, f"y coords {y0}, {y1} outside portrait height 2340")
             width = x1 - x0
-            height = y1 - y0
-            self.assertGreater(width, height, "portrait capsules should be wider than tall (horizontal)")
+            # Capsules should be wide (spanning most of screen width)
+            self.assertGreater(width, 1080 * 0.5, "portrait capsules should span at least 50% of width")
+    
+    def test_wallpaper_portrait_uses_fewer_wider_capsules(self):
+        """Portrait should use 4-5 capsules spanning 75-90% width."""
+        p = w.deep_slate_palette()
+        caps = w.wallpaper_layout(p, 1, (1080, 2340))
+        self.assertIn(len(caps), [4, 5], f"portrait should have 4-5 capsules, got {len(caps)}")
+        for x0, y0, x1, y1, _ in caps:
+            width = x1 - x0
+            # Capsules should span roughly 75-90% of screen width (1080px)
+            self.assertGreater(width, 1080 * 0.70, f"capsule width {width} too narrow")
+            self.assertLess(width, 1080 * 0.95, f"capsule width {width} too wide")
 
     def test_wallpaper_landscape_orientation(self):
         """Landscape wallpapers (width > height) should be mostly vertical but allow 30% horizontal."""

@@ -225,41 +225,92 @@ def capsule_colors(p, n, rng):
     return [h["fg"]] + pool + [h["slate"]]
 
 
-def wallpaper_layout(p, seed, size):
+def wallpaper_layout(p, seed, size, portrait_variant="few-wide"):
     """Deterministic list of capsules (x0, y0, x1, y1, colour), draw order last->first.
-    Portrait (height > width) uses horizontal capsules, landscape allows 30% horizontal."""
+    Portrait (height > width) uses horizontal capsules, landscape allows 30% horizontal.
+    
+    portrait_variant: "few-wide" (4-5 wide capsules, default) or "many-thin" (10-14 thin capsules)
+    """
     rng = random.Random(seed)
     W, H = size
-    n = rng.randint(8, 12)
-    horizontal = rng.random() < 0.3
-    if H > W:
-        horizontal = True
-    cols = capsule_colors(p, n, rng)
-    if horizontal:
-        W, H = H, W
-    cap_w = rng.uniform(0.075, 0.12) * W
-    span = rng.uniform(0.62, 0.8) * W
-    step = min(rng.uniform(0.55, 0.8) * cap_w, (span - cap_w) / (n - 1))
-    total = cap_w + step * (n - 1)
-    x0 = (W - total) / 2
-    height = rng.uniform(0.42, 0.68) * H
-    wobble = rng.choice([0, 0, 0.04, 0.09]) * H
-    jitter = rng.choice([0, 0, 0.05, 0.12]) * H
+    portrait = H > W
+    
+    # Landscape/square: use original logic
+    if not portrait:
+        n = rng.randint(8, 12)
+        horizontal = rng.random() < 0.3
+        cols = capsule_colors(p, n, rng)
+        if horizontal:
+            W, H = H, W
+        cap_w = rng.uniform(0.075, 0.12) * W
+        span = rng.uniform(0.62, 0.8) * W
+        step = min(rng.uniform(0.55, 0.8) * cap_w, (span - cap_w) / (n - 1))
+        total = cap_w + step * (n - 1)
+        x0 = (W - total) / 2
+        height = rng.uniform(0.42, 0.68) * H
+        wobble = rng.choice([0, 0, 0.04, 0.09]) * H
+        jitter = rng.choice([0, 0, 0.05, 0.12]) * H
+        phase = rng.uniform(0, 6.28)
+        caps = []
+        for i in range(n):
+            hh = height + rng.uniform(-jitter, jitter)
+            cy = H / 2 + wobble * math.sin(phase + i * 0.7)
+            a = (x0 + i * step, cy - hh / 2, x0 + i * step + cap_w, cy + hh / 2, cols[i])
+            if horizontal:
+                a = (a[1], a[0], a[3], a[2], a[4])
+            caps.append(a)
+        return caps
+    
+    # Portrait: horizontal capsules spanning width, stacked vertically
+    # In portrait coords: x is narrow (1080), y is tall (2340)
+    # Capsules are wide (x dimension) and thin/thick (y dimension)
+    
+    if portrait_variant == "many-thin":
+        # Variant B: 10-14 thinner capsules filling ~80% of height
+        n = rng.randint(10, 14)
+        cols = capsule_colors(p, n, rng)
+        # Wide: 75-90% of screen width
+        cap_width = rng.uniform(0.75, 0.90) * W
+        # Fill ~80% of screen height
+        span = 0.80 * H
+        step = (span / n) if n > 1 else span
+        y_start = (H - span) / 2  # Center vertically
+        x_center = W / 2  # Center horizontally
+        # Thin capsule height
+        cap_height = rng.uniform(0.08, 0.12) * H
+        wobble = rng.choice([0, 0, 0.02, 0.04]) * W
+        jitter = rng.choice([0, 0, 0.03, 0.06]) * H
+    else:
+        # Variant A: 4-5 wider capsules (default)
+        n = rng.randint(4, 5)
+        cols = capsule_colors(p, n, rng)
+        # Wide: 75-90% of screen width
+        cap_width = rng.uniform(0.75, 0.90) * W
+        # Compact stack in middle
+        span = rng.uniform(0.40, 0.55) * H
+        step = (span / n) if n > 1 else span
+        y_start = (H - span) / 2  # Center vertically
+        x_center = W / 2  # Center horizontally
+        # Thicker capsule height
+        cap_height = rng.uniform(0.30, 0.45) * H
+        wobble = rng.choice([0, 0, 0.04, 0.09]) * W
+        jitter = rng.choice([0, 0, 0.05, 0.12]) * H
+    
     phase = rng.uniform(0, 6.28)
     caps = []
     for i in range(n):
-        hh = height + rng.uniform(-jitter, jitter)
-        cy = H / 2 + wobble * math.sin(phase + i * 0.7)
-        a = (x0 + i * step, cy - hh / 2, x0 + i * step + cap_w, cy + hh / 2, cols[i])
-        if horizontal:
-            a = (a[1], a[0], a[3], a[2], a[4])
+        hh = cap_height + rng.uniform(-jitter, jitter)
+        cy = y_start + i * step + step / 2
+        cx = x_center + wobble * math.sin(phase + i * 0.7)
+        # Portrait coords: (x0, y0, x1, y1) where x is width, y is height
+        a = (cx - cap_width / 2, cy - hh / 2, cx + cap_width / 2, cy + hh / 2, cols[i])
         caps.append(a)
     return caps
 
 
-def render_wallpaper(p, path, seed, size=(3120, 2080)):
+def render_wallpaper(p, path, seed, size=(3120, 2080), portrait_variant="few-wide"):
     """Write the wallpaper; returns the final path (PNG with Pillow, else SVG)."""
-    caps = wallpaper_layout(p, seed, size)
+    caps = wallpaper_layout(p, seed, size, portrait_variant=portrait_variant)
     bg = p["hex"]["bg2"]
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
