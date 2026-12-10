@@ -12,8 +12,8 @@ import branding as B
 
 class Version(unittest.TestCase):
     def test_package_version_is_1_0_0(self):
-        self.assertEqual(w.VERSION, "1.0.0")
-        self.assertEqual(w.__version__, "1.0.0")
+        self.assertEqual(w.VERSION, "1.1.0")
+        self.assertEqual(w.__version__, "1.1.0")
 
 
 class Safety(unittest.TestCase):

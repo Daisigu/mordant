@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
+- `--phone` generates a 1080×2340 portrait wallpaper from any palette without changing the GNOME background or theme state; `--size WIDTHxHEIGHT` (or `width`/`height` under `[wallpaper]`) sets any resolution. Portrait sizes use 4–5 wide, centred horizontal capsules; custom sizes are written to separate size-suffixed files, so the desktop wallpaper is never overwritten. Landscape output is unchanged.
 - `--accent HEX` keeps the current palette (or the one from `--preset`, `--combo`, `--color` or `--current`) and replaces only the main accent. Hover, active, accent text, terminal selection and links are re-derived, so GTK, the shell, Telegram, the editor, Alacritty and the icon tint follow. Lightness is nudged when the accent would be under 3:1 on the background or accent text under 7:1, and mordant prints the old and new hex. `--tone N` (`-100`..`100`) scales that accent's OKLCH chroma by `(100+N)/100` without changing the hue (`--tone -40` keeps 60%). Both work with `--only` / `--skip`, `--dry-run`, `--preview` and `--save`, and are stored in history so `--current` and `--revert` follow.
 - Telegram message-bubble shadows (`msgInShadow`, `msgOutShadow`, their Selected variants, and any other `msg*Shadow` key) use the chat background instead of the bubble colour. The strip stays hidden, and grouped bubbles keep a gap.
 
