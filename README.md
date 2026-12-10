@@ -97,6 +97,8 @@ A bare `mordant` picks a **new random** palette (different from recent ones) and
 | `--icons` | Also recolour the icon theme (opt-in, off in plain runs). `--only icons` re-tints with the current palette. |
 | `--icons-off` | Back from the generated icon theme to the original one (removes the app-icon overrides). |
 | `--no-open` | Write the Telegram theme but do not launch the client. |
+| `--size WIDTHxHEIGHT` | Wallpaper resolution, e.g. `--size 1920x1080` (overrides config). Portrait (height > width) uses horizontal capsules. |
+| `--phone` | Generate phone wallpaper: 1080×2340 portrait PNG to `XDG_PICTURES_DIR`, no GNOME apply. Same as `--size 1080x2340 --only wallpaper` with phone_mode. |
 | `--save NAME` (`--force`) | Snapshot the look that is on screen now as a named preset. |
 | `--revert` | Undo the last run (files, gsettings, dconf). |
 | `--restore-original` | Put back everything as it was before the first run. |
@@ -116,6 +118,8 @@ mordant --preview --preset c309-violet-blue --accent '#e85c0c' --tone -40
 mordant --only alacritty,cursor
 mordant --skip telegram,wallpaper
 mordant --preset deep-slate --skip telegram
+mordant --phone                       # generate 1080x2340 portrait wallpaper for phone
+mordant --size 1920x1080 --only wallpaper  # custom resolution for any screen
 mordant --save my-fav
 ```
 
@@ -138,6 +142,28 @@ Contrast stays inside the existing rules. The accent is at least 3:1 on the back
 `--tone N` scales the current accent's OKLCH chroma by `(100+N)/100` and does not change the hue. `N` is a number from `-100` to `100`. `0` leaves the chroma alone, `-40` keeps 60% of it (a calmer version of the same accent), `+40` boosts it to 140% (clipped into sRGB) and `-100` removes the chroma. `mordant --current --tone -40` softens whatever is applied now. Lightness moves only when the result would break the contrast rules above, and that move is printed too.
 
 `--accent` and `--tone` can be combined (`--accent` sets the colour, then `--tone` scales its chroma). Both accept `--only` / `--skip`, `--dry-run`, `--preview` and `--save NAME`. The result is stored as its own palette and history entry, so `mordant --current` reapplies it and `mordant --revert` goes back to the previous one.
+
+### Phone and custom wallpapers
+
+`--phone` generates a 1080×2340 portrait wallpaper, writes it to `XDG_PICTURES_DIR/Wallpapers`, and prints the path — without applying it to the GNOME desktop background. Use it to generate a matching phone wallpaper from any palette:
+
+```bash
+mordant --phone                           # random palette, 1080×2340 portrait
+mordant --preset deep-slate --phone       # deep-slate palette, phone size
+mordant --color '#e85c0c' --phone         # orange palette, phone size
+```
+
+Portrait wallpapers (height > width) use **horizontal capsules** instead of vertical ones, keeping the same visual style and palette. Landscape wallpapers (width > height) continue using vertical capsules.
+
+`--size WIDTHxHEIGHT` sets a custom resolution for any screen and can be combined with any target selection:
+
+```bash
+mordant --size 2560x1440 --only wallpaper    # 1440p desktop, apply to GNOME
+mordant --size 1080x2340                     # portrait, applied to desktop (unusual)
+mordant --size 3440x1440                     # ultrawide, applied to desktop
+```
+
+The config file also accepts `width` and `height` under `[wallpaper]`, but `--size` and `--phone` always win.
 
 ## Configuration reference
 
