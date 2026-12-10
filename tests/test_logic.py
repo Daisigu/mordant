@@ -94,16 +94,32 @@ class Palettes(unittest.TestCase):
             self.assertGreater(width, height, "portrait capsules should be wider than tall (horizontal)")
 
     def test_wallpaper_landscape_orientation(self):
-        """Landscape wallpapers (width > height) should use vertical capsules."""
+        """Landscape wallpapers (width > height) should be mostly vertical but allow 30% horizontal."""
         p = w.deep_slate_palette()
-        caps = w.wallpaper_layout(p, 1, (3120, 2080))
-        self.assertTrue(len(caps) > 0)
-        for x0, y0, x1, y1, _ in caps:
-            self.assertTrue(0 <= x0 < x1 <= 3120)
-            self.assertTrue(0 <= y0 < y1 <= 2080)
-            width = x1 - x0
-            height = y1 - y0
-            self.assertGreater(height, width, "landscape capsules should be taller than wide (vertical)")
+        vertical_count = 0
+        horizontal_count = 0
+        for seed in range(1, 101):
+            caps = w.wallpaper_layout(p, seed, (3120, 2080))
+            self.assertTrue(len(caps) > 0)
+            for x0, y0, x1, y1, _ in caps:
+                self.assertTrue(0 <= x0 < x1 <= 3120)
+                self.assertTrue(0 <= y0 < y1 <= 2080)
+            width = caps[0][2] - caps[0][0]
+            height = caps[0][3] - caps[0][1]
+            if height > width:
+                vertical_count += 1
+            else:
+                horizontal_count += 1
+        self.assertGreater(vertical_count, horizontal_count, "landscape should be mostly vertical")
+        self.assertGreater(horizontal_count, 0, "landscape should sometimes be horizontal")
+        self.assertAlmostEqual(horizontal_count / 100, 0.3, delta=0.15)
+    
+    def test_wallpaper_landscape_seed_determinism(self):
+        """Same seed produces identical landscape layout."""
+        p = w.deep_slate_palette()
+        a = w.wallpaper_layout(p, 42, (3120, 2080))
+        b = w.wallpaper_layout(p, 42, (3120, 2080))
+        self.assertEqual(a, b, "same seed must produce identical layout")
 
 
 if __name__ == "__main__":

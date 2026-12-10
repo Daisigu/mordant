@@ -64,13 +64,18 @@ def build_artifact(p, out_dir, seed=None):
     else:
         (sh / "gnome-shell.css").write_text(render_shell_css(p, yaru_css=base_css))
     (out / "cursor-theme.json").write_text(render_cursor_theme(p))
+    cfg = get_config()
     wp = render_wallpaper(p, out / "wallpaper", p["seed"] if seed is None else seed,
-                          size=get_config().wallpaper_size)
+                          size=cfg.wallpaper_size)
     render_telegram_theme(p, out / "telegram.tdesktop-theme", wallpaper=wp)
     accent = nearest_accent_name(p["hex"]["accent"])
+    # Include size in wallpaper_name when it's not the default desktop size
+    default_size = (3120, 2080)
+    size_suffix = "" if cfg.wallpaper_size == default_size else "-%dx%d" % cfg.wallpaper_size
     meta = {"slug": p["slug"], "label": p["label"], "shell_dir": p["shell_dir"],
             "accent": accent, "gtk_theme": "adw-gtk3-dark", "wallpaper": wp.name,
-            "wallpaper_name": "%s-%s-capsules%s" % (B.FILE_PREFIX, p["slug"], wp.suffix),
+            "wallpaper_name": "%s-%s-capsules%s%s" % (B.FILE_PREFIX, p["slug"], size_suffix, wp.suffix),
+            "wallpaper_size": cfg.wallpaper_size,
             "cursor": {"ext_id": EXT_ID, "label": p["label"], "theme_file": "cursor-theme.json"},
             "telegram": "telegram.tdesktop-theme",
             "combo": p["combo"], "combo_names": p["combo_names"], "seed": p["seed"],

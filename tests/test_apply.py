@@ -73,6 +73,39 @@ class ApplyRevert(ApplyHome):
             self.assertTrue((d / m["cursor"].get("vsix", m["cursor"].get("theme_file", "x"))).exists())
             self.assertIs(w.find_artifact(d.name) is not None, True)
 
+    def test_phone_wallpaper_uses_separate_path(self):
+        """Phone wallpaper should not overwrite desktop wallpaper or state."""
+        h = self.home
+        # First apply desktop wallpaper
+        self.run_cli("--preset", "deep-slate", "--only", "wallpaper")
+        desktop_path = h / "Pictures/Wallpapers/mordant-deep-slate-capsules.png"
+        self.assertTrue(desktop_path.exists())
+        desktop_bytes = desktop_path.read_bytes()
+        st = w.load_state()
+        desktop_history_len = len(st.get("history", []))
+        
+        # Generate phone wallpaper
+        self.run_cli("--preset", "deep-slate", "--phone")
+        phone_path = h / "Pictures/Wallpapers/mordant-deep-slate-capsules-1080x2340.png"
+        self.assertTrue(phone_path.exists(), "phone wallpaper should have size in filename")
+        self.assertTrue(desktop_path.exists(), "desktop wallpaper should still exist")
+        self.assertEqual(desktop_path.read_bytes(), desktop_bytes, "desktop wallpaper should be unchanged")
+        
+        # Check state/history unchanged
+        st_after = w.load_state()
+        self.assertEqual(len(st_after.get("history", [])), desktop_history_len, "phone mode should not add history")
+        
+        # Check phone wallpaper is different size
+        import struct
+        with open(phone_path, 'rb') as f:
+            f.seek(16)
+            w_phone, h_phone = struct.unpack('>II', f.read(8))
+        with open(desktop_path, 'rb') as f:
+            f.seek(16)
+            w_desk, h_desk = struct.unpack('>II', f.read(8))
+        self.assertEqual((w_phone, h_phone), (1080, 2340))
+        self.assertEqual((w_desk, h_desk), (3120, 2080))
+
     def test_only_and_dry_run(self):
         self.run_cli("--combo", "10", "--only", "alacritty", "--dry-run")
         self.assertNotIn("themes/mordant-", (self.home / ".config/alacritty/alacritty.toml").read_text())

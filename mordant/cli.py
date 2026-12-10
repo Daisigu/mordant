@@ -253,7 +253,8 @@ def main(argv=None):
         if args.preview or args.dry_run:
             art = Path(os.environ.get("TMPDIR", "/tmp")) / ("%s-preview-%s" % (B.APP_NAME, p["slug"]))
         else:
-            art = data_dir() / "palettes" / p["slug"]
+            size_suffix = "%dx%d" % cfg.wallpaper_size
+            art = data_dir() / "palettes" / ("%s-%s" % (p["slug"], size_suffix))
         snapshot = False
     else:
         if args.preset is not None:
@@ -304,7 +305,7 @@ def main(argv=None):
     if not args.dry_run:
         if args.current and not override:
             save_state(st)                        # extension counter, icons, overrides; history untouched
-        elif any(t in targets for t in DESKTOP_TARGETS):
+        elif not args.phone and not custom_size and any(t in targets for t in DESKTOP_TARGETS):
             st["current"] = history_entry(meta)
             st["history"] = (st["history"] + [history_entry(meta)])[-HISTORY_CAP:]
             if meta.get("combo") is not None and meta["combo"] not in st["seen"]:
