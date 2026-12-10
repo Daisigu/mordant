@@ -281,20 +281,23 @@ def wallpaper_layout(p, seed, size, portrait_variant="few-wide"):
         wobble = rng.choice([0, 0, 0.02, 0.04]) * W
         jitter = rng.choice([0, 0, 0.03, 0.06]) * H
     else:
-        # Variant A: 4-5 wider capsules (default)
+        # Variant A: 4-5 pill-shaped capsules (default)
         n = rng.randint(4, 5)
         cols = capsule_colors(p, n, rng)
         # Wide: 75-90% of screen width
         cap_width = rng.uniform(0.75, 0.90) * W
-        # Compact stack in middle
-        span = rng.uniform(0.40, 0.55) * H
-        step = (span / n) if n > 1 else span
-        y_start = (H - span) / 2  # Center vertically
+        # Pill shape: height is 1/3 to 1/4 of width (clear horizontal pill)
+        cap_height = cap_width * rng.uniform(0.25, 0.33)
+        # Moderate overlap: capsules span with overlap
+        total_height = n * cap_height
+        overlap_factor = rng.uniform(0.4, 0.6)  # 40-60% overlap
+        span = total_height * (1 - overlap_factor)
+        step = span / (n - 1) if n > 1 else 0
+        y_start = (H - (cap_height + (n - 1) * step)) / 2  # Center vertically
         x_center = W / 2  # Center horizontally
-        # Thicker capsule height
-        cap_height = rng.uniform(0.30, 0.45) * H
-        wobble = rng.choice([0, 0, 0.04, 0.09]) * W
-        jitter = rng.choice([0, 0, 0.05, 0.12]) * H
+        # Smaller wobble to keep fully inside screen
+        wobble = rng.choice([0, 0, 0.02, 0.04]) * W
+        jitter = rng.choice([0, 0, 0.03, 0.06]) * cap_height
     
     phase = rng.uniform(0, 6.28)
     caps = []
