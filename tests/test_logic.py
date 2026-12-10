@@ -98,6 +98,13 @@ class Palettes(unittest.TestCase):
         p = w.deep_slate_palette()
         caps = w.wallpaper_layout(p, 1, (1080, 2340))
         self.assertIn(len(caps), [4, 5], f"portrait should have 4-5 capsules, got {len(caps)}")
+        
+        # All capsules must share identical x coordinates (perfectly centered)
+        x0_values = set(cap[0] for cap in caps)
+        x1_values = set(cap[2] for cap in caps)
+        self.assertEqual(len(x0_values), 1, f"all capsules must have same x0, got {x0_values}")
+        self.assertEqual(len(x1_values), 1, f"all capsules must have same x1, got {x1_values}")
+        
         for x0, y0, x1, y1, _ in caps:
             width = x1 - x0
             height = y1 - y0
@@ -113,6 +120,14 @@ class Palettes(unittest.TestCase):
             self.assertLess(x1, 1080, f"capsule right edge {x1} outside screen")
             self.assertGreater(y0, 0, f"capsule top edge {y0} outside screen")
             self.assertLess(y1, 2340, f"capsule bottom edge {y1} outside screen")
+        
+        # Verify centered
+        x0 = caps[0][0]
+        x1 = caps[0][2]
+        center_x = (x0 + x1) / 2
+        screen_center = 1080 / 2
+        self.assertAlmostEqual(center_x, screen_center, delta=1.0, 
+                               msg=f"capsules not centered: {center_x} vs {screen_center}")
 
     def test_wallpaper_landscape_orientation(self):
         """Landscape wallpapers (width > height) should be mostly vertical but allow 30% horizontal."""

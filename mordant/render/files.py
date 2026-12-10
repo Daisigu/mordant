@@ -264,6 +264,7 @@ def wallpaper_layout(p, seed, size, portrait_variant="few-wide"):
     # Portrait: horizontal capsules spanning width, stacked vertically
     # In portrait coords: x is narrow (1080), y is tall (2340)
     # Capsules are wide (x dimension) and thin/thick (y dimension)
+    # All capsules perfectly centered horizontally (no x wobble/jitter)
     
     if portrait_variant == "many-thin":
         # Variant B: 10-14 thinner capsules filling ~80% of height
@@ -275,10 +276,8 @@ def wallpaper_layout(p, seed, size, portrait_variant="few-wide"):
         span = 0.80 * H
         step = (span / n) if n > 1 else span
         y_start = (H - span) / 2  # Center vertically
-        x_center = W / 2  # Center horizontally
         # Thin capsule height
         cap_height = rng.uniform(0.08, 0.12) * H
-        wobble = rng.choice([0, 0, 0.02, 0.04]) * W
         jitter = rng.choice([0, 0, 0.03, 0.06]) * H
     else:
         # Variant A: 4-5 pill-shaped capsules (default)
@@ -294,19 +293,19 @@ def wallpaper_layout(p, seed, size, portrait_variant="few-wide"):
         span = total_height * (1 - overlap_factor)
         step = span / (n - 1) if n > 1 else 0
         y_start = (H - (cap_height + (n - 1) * step)) / 2  # Center vertically
-        x_center = W / 2  # Center horizontally
-        # Smaller wobble to keep fully inside screen
-        wobble = rng.choice([0, 0, 0.02, 0.04]) * W
         jitter = rng.choice([0, 0, 0.03, 0.06]) * cap_height
     
-    phase = rng.uniform(0, 6.28)
+    # All capsules perfectly horizontally centered (no x offset)
+    x_left = (W - cap_width) / 2
+    x_right = x_left + cap_width
+    
+    phase = rng.uniform(0, 6.28)  # Consume rng for determinism even though unused
     caps = []
     for i in range(n):
         hh = cap_height + rng.uniform(-jitter, jitter)
         cy = y_start + i * step + step / 2
-        cx = x_center + wobble * math.sin(phase + i * 0.7)
-        # Portrait coords: (x0, y0, x1, y1) where x is width, y is height
-        a = (cx - cap_width / 2, cy - hh / 2, cx + cap_width / 2, cy + hh / 2, cols[i])
+        # Portrait coords: (x0, y0, x1, y1) - all capsules share same x0, x1
+        a = (x_left, cy - hh / 2, x_right, cy + hh / 2, cols[i])
         caps.append(a)
     return caps
 
