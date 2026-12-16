@@ -16,7 +16,7 @@ from .. import detect as D
 from ..color import hex2rgb, hsl, mix
 from ..config import get_config
 from ..paths import SCRIPT_DIR
-from .recolor import REF_ROLE, YARU_ROLE, recolor
+from .recolor import REF_ROLE, YARU_ROLE, pin_shell_accent, recolor
 
 # --------------------------------------------------------------- renderers
 def _surface(h, key, fallback):
@@ -191,7 +191,7 @@ def render_shell_css(p, yaru_css=None, unknown=None):
     base = yaru_css if yaru_css is not None else materialize_shell_base()
     if base is None:
         raise RuntimeError("no GNOME Shell base theme found (mordant doctor)")
-    out = recolor(base, YARU_ROLE, p, yaru=True, unknown=unknown)
+    out = pin_shell_accent(recolor(base, YARU_ROLE, p, yaru=True, unknown=unknown), p)
     tail = (SCRIPT_DIR / "templates/shell-overrides.css").read_text()
     return out + recolor(tail, REF_ROLE, p)
 

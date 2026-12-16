@@ -82,6 +82,28 @@ class SnapshotRender(unittest.TestCase):
             out,
         )
 
+    def test_shell_css_pins_st_accent_vars_to_palette(self):
+        """Yaru/GNOME Shell accent variables must not follow the system accent-color."""
+        p = w.derive_color_palette("#483d8b")
+        hx = p["hex"]
+        base = (SNAP / "shell-theme/gnome-shell/gnome-shell.css").read_text()
+        self.assertIn("-st-accent-color", base)
+        self.assertIn("-st-accent-fg-color", base)
+        self.assertIn(".quick-toggle-menu .header .icon.active", base)
+        out = w.render_shell_css(p, yaru_css=base)
+        self.assertNotIn("-st-accent-color", out)
+        self.assertNotIn("-st-accent-fg-color", out)
+        self.assertIn(hx["accent"], out)
+        self.assertIn(hx["fg"], out)
+        # Header icon and checked toggles resolve to the palette accent, not system blue
+        self.assertIn(
+            ".quick-toggle-menu .header .icon.active {\n"
+            "        background-color: %s;\n"
+            "        color: %s; }" % (hx["accent"], hx["fg"]),
+            out,
+        )
+        self.assertNotEqual(hx["accent"].lower(), "#3584e4")
+
     def test_cursor_theme(self):
         self.assertEqual(w.render_cursor_theme(self.p),
                          (SNAP / "cursor-ext/themes/mordant-deep-slate.json").read_text())
