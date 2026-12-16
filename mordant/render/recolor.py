@@ -99,3 +99,18 @@ def recolor(text, ref_roles, palette, yaru=False, unknown=None):
         return (hx[role] + alpha) if role else tok
     return _TOK.sub(repl, text)
 
+
+def pin_shell_accent(css, palette):
+    """Replace GNOME Shell accent variables with palette colours.
+
+    Yaru and Adwaita Shell themes use ``-st-accent-color`` / ``-st-accent-fg-color``
+    so widgets follow the desktop ``accent-color`` setting. A mordant theme must
+    not: every accent-tinted rule (quick toggles, menu headers, focus rings,
+    sliders, calendar, OSD, login bits, …) should use the palette instead.
+    Hex literals still go through ``recolor``; this only pins the variables.
+    """
+    hx = palette["hex"]
+    # fg first so a naive substring replace cannot touch -st-accent-fg-color
+    css = css.replace("-st-accent-fg-color", hx["fg"])
+    return css.replace("-st-accent-color", hx["accent"])
+
