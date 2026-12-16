@@ -43,6 +43,45 @@ class SnapshotRender(unittest.TestCase):
         self.assertIn("#112f2c", new)
         self.assertIn("#f5ecc2", new)
 
+    def test_shell_css_quick_toggle_menu_button_uses_palette(self):
+        """GNOME Shell 51+ menu-button arrows use palette colours (not -st-accent)."""
+        p = w.derive_color_palette("#483d8b")
+        hx = p["hex"]
+        out = w.render_shell_css(p, yaru_css=SHELL_CSS)
+        # Legacy arrow selectors stay for older GNOME
+        self.assertIn(".quick-toggle-arrow", out)
+        # GNOME 51+ replaces .quick-toggle-arrow with .quick-toggle-menu-button
+        self.assertIn(
+            ".quick-toggle-has-menu .quick-toggle-menu-button { background-color: %s; color: %s; }"
+            % (hx["raise1"], hx["fg"]),
+            out,
+        )
+        self.assertIn(
+            ".quick-toggle-has-menu .quick-toggle-menu-button:hover { background-color: %s; }"
+            % hx["raise2"],
+            out,
+        )
+        self.assertIn(
+            ".quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: %s; color: %s; }"
+            % (hx["accent_dark2"], hx["fg"]),
+            out,
+        )
+        self.assertIn(
+            ".quick-toggle-has-menu .quick-toggle-menu-button:checked:hover, "
+            ".quick-toggle-has-menu .quick-toggle-menu-button:checked:active, "
+            ".quick-toggle-has-menu .quick-toggle-menu-button:checked:focus "
+            "{ background-color: %s; color: %s; }"
+            % (hx["accent_hover"], hx["fg"]),
+            out,
+        )
+        self.assertIn(".quick-toggle-has-menu:checked .quick-toggle-separator", out)
+        # Remapped away from Deep Slate reference tokens
+        self.assertNotEqual(hx["accent_dark2"], "#087c81")
+        self.assertNotIn(
+            ".quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: #087c81;",
+            out,
+        )
+
     def test_cursor_theme(self):
         self.assertEqual(w.render_cursor_theme(self.p),
                          (SNAP / "cursor-ext/themes/mordant-deep-slate.json").read_text())
